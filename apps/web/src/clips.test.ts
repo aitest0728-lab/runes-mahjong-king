@@ -1,0 +1,88 @@
+import { describe, expect, test } from 'vitest'
+import type { GameEvent, RuneId } from '@rmk/engine'
+import { clipIsOver, fadedVolume, PORTRAITS, portraitFor, RUNE_CLIPS, SONG_CLIPS, songForEvent, songForPicks } from './clips.ts'
+
+const used = (rune: RuneId, seat: 0 | 1 = 1) => ({ type: 'rune', seat, rune }) as Extract<GameEvent, { type: 'rune' }>
+
+describe('rune clips', () => {
+  const clip = RUNE_CLIPS.C7!
+  test('SIUUUUU ends in the gap after "shi", before the next word at 2:36', () => {
+    expect(clip).toMatchObject({ video: 'uVRp2NftiS4', start: 150 })
+    expect(clip.start + clip.seconds).toBeGreaterThanOrEqual(155.7)
+    expect(clip.start + clip.seconds).toBeLessThan(155.9)
+  })
+  test('咁撚FIRM keeps the whole shout, from 9:10.4 to the gap at 9:13', () => {
+    const firm = RUNE_CLIPS.A6!
+    expect(firm.video).toBe('RTJ2hfPg9dY')
+    expect(firm.start).toBeLessThanOrEqual(550.4)
+    expect(firm.start + firm.seconds).toBeGreaterThanOrEqual(553)
+    expect(firm.start + firm.seconds).toBeLessThan(553.5)
+  })
+  test('FIRM and SIUUUUU are big moments, not songs: neither video is in the song list', () => {
+    expect(Object.keys(RUNE_CLIPS).sort()).toEqual(['A6', 'C7'])
+    const songs = Object.values(SONG_CLIPS).map((c) => c.video)
+    for (const big of Object.values(RUNE_CLIPS)) {
+      expect(songs).not.toContain(big.video)
+      expect(big).not.toHaveProperty('pauses') // both take the big card, with no exceptions
+    }
+  })
+  test('it keeps playing until the end of the moment', () => {
+    expect(clipIsOver(clip, { waited: 3, position: 152 })).toBe(false)
+    expect(clipIsOver(clip, { waited: 7, position: clip.start + clip.seconds })).toBe(true)
+  })
+  test('a video that never starts does not hold up the game', () => {
+    expect(clipIsOver(clip, { waited: 4, position: null })).toBe(false)
+    expect(clipIsOver(clip, { waited: 6, position: null })).toBe(true)
+  })
+  test('a video that stalls is dropped too', () => expect(clipIsOver(clip, { waited: 16, position: 151 })).toBe(true))
+})
+
+describe('songs', () => {
+  // First sung moment and last moment of each chorus, measured in the videos.
+  const CHORUS = { A4: [148.7, 181.3], A6: [23, 46.2], B4: [70.5, 98.75], B6: [94.7, 117.6], C4: [40.1, 63.4], C6: [39, 58.2], D6: [56.3, 82.6] } as const
+  test('five runes play their whole chorus, from before the first word to the end', () => {
+    expect(Object.keys(SONG_CLIPS).sort()).toEqual(Object.keys(CHORUS))
+    for (const [id, [first, last]] of Object.entries(CHORUS)) {
+      const clip = SONG_CLIPS[id as RuneId]!
+      expect(Number.isInteger(clip.start)).toBe(true) // YouTube only starts on whole seconds
+      expect(clip.start).toBeLessThanOrEqual(first)
+      expect(clip.start).toBeGreaterThan(first - 1)
+      expect(clip.start + clip.seconds).toBeGreaterThanOrEqual(last)
+      expect(clip.start + clip.seconds).toBeLessThan(last + 0.8)
+    }
+  })
+  test('a song keeps its volume until the chorus is over, then fades', () => {
+    const clip = SONG_CLIPS.D6!
+    const end = clip.start + clip.seconds
+    expect(fadedVolume(clip, end - 1, 55)).toBe(55)
+    expect(fadedVolume(clip, end - 0.2, 55)).toBeLessThan(40)
+    expect(fadedVolume(clip, end, 55)).toBe(0)
+  })
+  test('上和你, 遲了悔改, 阿修攞, 仙女座事故 and 甕中之鱉 play when used', () => {
+    for (const id of ['A4', 'B4', 'B6', 'C4', 'C6'] as const) expect(songForEvent(used(id), 0)).toBe(id)
+  })
+  test('旋轉木馬 plays for other riders, since your own ride already has the music', () => {
+    expect(songForEvent(used('D6', 1), 0)).toBe('D6')
+    expect(songForEvent(used('D6', 0), 0)).toBeNull()
+  })
+  test('FB愛 plays when someone picks it, not on each 碰', () => {
+    expect(songForPicks(['A1', 'A6', 'A3', 'A6'])).toBe('A6')
+    expect(songForPicks(['A1', 'A2', 'A3', 'A4'])).toBeNull()
+    expect(songForEvent(used('A6'), 0)).toBeNull()
+  })
+  test('runes without a song stay silent', () => expect(songForEvent(used('B3'), 0)).toBeNull())
+})
+
+describe('花姐 for 花遮', () => {
+  const over = (runes: RuneId[]) => ({ type: 'handOver', result: { type: 'win', winner: 1, discarder: 0, winTile: 4, score: { faan: 5, patterns: [] }, change: [], adjustments: runes.map((rune) => ({ rune, seat: 0, from: 5, to: 4 })) } }) as unknown as GameEvent
+  test('appears when 花遮 cuts a payment', () => expect(portraitFor([over(['D1', 'C2'])])).toBe('C2'))
+  test('stays away when it did nothing', () => {
+    expect(portraitFor([over(['C1'])])).toBeNull()
+    expect(portraitFor([{ type: 'discard', seat: 0, tile: 1 }])).toBeNull()
+  })
+  test('shows only the part of the video with the name card', () => {
+    const clip = PORTRAITS.C2!
+    expect(clip.start).toBe(28)
+    expect(clip.start + clip.seconds).toBeLessThan(32.5)
+  })
+})

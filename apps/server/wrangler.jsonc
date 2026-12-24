@@ -1,0 +1,23 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "runes-mahjong-king",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "alias": { "@rmk/engine": "../../packages/engine/src/index.ts" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "RoomObject" },
+      { "name": "QUEUES", "class_name": "QueueObject" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RoomObject", "QueueObject"] }],
+  // Public values only. The Supabase secret key is added with "wrangler secret put SUPABASE_SECRET_KEY".
+  "vars": {
+    "SUPABASE_URL": "https://tjuyvjdxcvhfzrvegess.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_k_rMrxbGtkC0Y-jfEKQepw_qncZEig5",
+    "ALLOWED_ORIGINS": "https://aitest0728-lab.github.io,http://localhost:5173"
+  },
+  "observability": { "enabled": true }
+}

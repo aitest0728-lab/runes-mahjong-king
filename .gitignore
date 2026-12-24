@@ -1,0 +1,12 @@
+# Songs, voices and photos of real people: never commit these (the repo is public)
+private-media/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.wrangler/
+.dev.vars*
+.claude/
+# Portable Node.js, so the folder works on another Windows PC
+.tools/

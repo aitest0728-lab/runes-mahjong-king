@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", "module": "ESNext", "moduleResolution": "bundler", "lib": ["ES2023"],
+    "strict": true, "noUnusedLocals": true, "noUnusedParameters": true, "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true, "noEmit": true, "skipLibCheck": true, "types": ["@cloudflare/workers-types"],
+    "paths": { "@rmk/engine": ["../../packages/engine/src/index.ts"] }
+  },
+  "include": ["src"]
+}
