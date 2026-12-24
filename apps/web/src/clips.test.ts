@@ -35,6 +35,10 @@ describe('rune clips', () => {
     expect(clipIsOver(clip, { waited: 4, position: null })).toBe(false)
     expect(clipIsOver(clip, { waited: 6, position: null })).toBe(true)
   })
+  test('a phone that wants a tap first gets time for it', () => {
+    expect(clipIsOver(clip, { waited: 11, position: null, blocked: true })).toBe(false)
+    expect(clipIsOver(clip, { waited: 13, position: null, blocked: true })).toBe(true)
+  })
   test('a video that stalls is dropped too', () => expect(clipIsOver(clip, { waited: 16, position: 151 })).toBe(true))
 })
 

@@ -65,10 +65,13 @@ expect(players.every((p) => p.state?.room.seats.every(Boolean) ?? false), 'not e
 const eve = new Player('eve')
 await later(400)
 expect(eve.errors.includes('full'), 'a fifth player got in')
-players[1].send({ t: 'start' })
+// Whoever joined first is the host, and with four joining at once that can be anyone.
+const host = players.find((p) => p.state!.room.host === p.state!.room.you)!
+const guest = players.find((p) => p !== host)!
+guest.send({ t: 'start' })
 await later(200)
-expect(players[1].errors.includes('host-only'), 'someone other than the host could start')
-players[0].send({ t: 'start' })
+expect(guest.errors.includes('host-only'), 'someone other than the host could start')
+host.send({ t: 'start' })
 await later(1500)
 const hands = players.map((p) => p.state!.game!.view.hand)
 expect(new Set(hands.flat()).size === hands.flat().length, 'two players were shown the same tile')

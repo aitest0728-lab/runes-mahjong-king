@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { handFaan, kindOf, timeoutAction, SYNERGIES, SYNERGY_IDS, synergyLevel } from '@rmk/engine'
 import type { Action, GameEvent, PlayerView, RuneId, Seat, SeatAction, SynergyId, TableMeld, TileId } from '@rmk/engine'
 import { Carousel } from './Carousel.tsx'
-import { ClipCard, loadYouTube, PortraitCard, SongCard } from './ClipCard.tsx'
+import { ClipCard, PortraitCard, SongCard, UnlockSongs } from './ClipCard.tsx'
 import { portraitFor, PORTRAITS, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
 import { PracticeClock } from './clock.ts'
 import { useMedia } from './media.ts'
@@ -20,6 +20,7 @@ import { onTableTap, onTileTap } from './settings.ts'
 import type { Settings } from './settings.ts'
 import { playSound, soundsFor, speakCall } from './sounds.ts'
 import { Tile, TileBack } from './Tile.tsx'
+import { sharedScreen } from './youtube.ts'
 
 const ME: Seat = 0
 const SIDES = ['south', 'east', 'north', 'west'] as const
@@ -125,7 +126,7 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
   const inPlay = view.seats.flatMap((p) => p.runes).join()
   useEffect(() => { if (inPlay) media.prepare(inPlay.split(',') as RuneId[]) }, [media, inPlay])
   // YouTube stands in for files that are missing.
-  useEffect(() => { if (view.mode === 'rune') loadYouTube().catch(() => {}) }, [view.mode])
+  useEffect(() => { if (view.mode === 'rune') sharedScreen().prepare() }, [view.mode])
 
   // Answers for the player when time runs out.
   const automatic = useMemo(() => autoAnswer(view, ask), [view, ask])
@@ -361,6 +362,7 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
         )}
       </div>
       {portrait && <PortraitCard rune={portrait} clip={PORTRAITS[portrait]!} caption={t('umbrella')} onDone={() => setPortrait(null)} />}
+      {view.mode === 'rune' && (songsOn || clipsOn) && !song && !clip && <UnlockSongs lang={lang} />}
       {song && (
         <SongCard key={song === 'D6' ? `D6-${rides}` : song} rune={song} clip={SONG_CLIPS[song]!} volume={settings.songVolume} stop={t('skip')} paused={clip !== null}
           onStart={(position) => { if (riding && song === 'D6') setRideStart(performance.now() - (position - SONG_CLIPS.D6!.start) * 1000) }}

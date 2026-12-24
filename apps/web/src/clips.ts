@@ -58,10 +58,12 @@ export const fadedVolume = (clip: Clip, position: number, volume: number): numbe
   Math.round(volume * Math.max(0, Math.min(1, (clip.start + clip.seconds - position) / FADE)))
 
 const START_LIMIT = 5
+/** Longer when a phone wants a tap first. */
+const TAP_LIMIT = 12
 const STALL_LIMIT = 9
 
 /** `waited` is seconds since the card opened, `position` where the video is, or null before it plays. */
-export function clipIsOver(clip: Clip, { waited, position }: { waited: number; position: number | null }): boolean {
-  if (position === null) return waited > START_LIMIT
+export function clipIsOver(clip: Clip, { waited, position, blocked = false }: { waited: number; position: number | null; blocked?: boolean }): boolean {
+  if (position === null) return waited > (blocked ? TAP_LIMIT : START_LIMIT)
   return position >= clip.start + clip.seconds || waited > clip.seconds + STALL_LIMIT
 }

@@ -1,6 +1,6 @@
 # Song and clip files
 
-The game plays these files itself, with no YouTube player. Any file that is missing falls back to YouTube.
+The game plays these files itself, with no YouTube player. Songs play in the background, with only a small label and a stop button. Any file that is missing falls back to YouTube, which has to stay visible.
 
 | Rune | File name | What to put in it | Length |
 |---|---|---|---|

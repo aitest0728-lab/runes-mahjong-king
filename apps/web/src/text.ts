@@ -29,6 +29,7 @@ const TEXT = {
   tabPlay: ['開檯', 'Play'], tabMore: ['資料', 'More'], joinRoom: ['入朋友間房', 'Join a room'], inviteFriend: ['請朋友入會', 'Invite a friend'], gameType: ['玩法', 'Game type'], gameLength: ['長度', 'Length'],
   quickNote: ['同其他會員玩，唔夠人就電腦補位', 'Play other members. Bots fill any empty seats.'], roomNote: ['開咗房就可以將連結傳畀朋友', 'Open a room, then send the link to your friends.'], practiceNote: ['同三個電腦玩，唔計戰績', 'Three bots. It does not count in your stats.'], joinNote: ['輸入朋友畀你嘅6個字', 'Type the 6 characters your friend sent you.'],
   inviteNote: ['每個朋友要一個邀請碼先入到嚟', 'Each friend needs their own code to join.'], findPlayers: ['搵枱友', 'Find players'], openRoom: ['開房', 'Open room'], anotherInvite: ['再整一個', 'Make another'],
+  songsOn: ['開啟歌曲', 'Turn on songs'], tapVideo: ['撳一下影片，之後啲歌就會自動播', 'Tap the video once. After that, songs start by themselves.'],
   umbrella: ['花姐出手頂住！', '花姐 steps in!'], settings: ['設定', 'Settings'], discarding: ['打牌方式', 'Discarding'], sound: ['聲音', 'Sound'], display: ['顯示', 'Display'],
   tapTwice: ['撳兩下', 'Tap twice'], tapTwiceNote: ['第一下揀牌，第二下打出', 'First tap picks, second discards'], tapOnce: ['撳一下', 'Tap once'], tapOnceNote: ['一撳即刻打出', 'Discards at once'],
   tapTable: ['撳枱面打出摸到嘅牌', 'Tap the table to discard the drawn tile'], tapTableNote: ['食得糊或者槓得嗰陣唔會打出', 'Never when you could win or kong'],
