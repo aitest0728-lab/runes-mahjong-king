@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { MatchConfig } from '@rmk/engine'
 import { findLogo, findMedia, useAccount } from './account.ts'
 import { MediaContext, useMedia } from './media.ts'
+import { useMusicBox } from './music.ts'
 import { readRoomCode } from './online.ts'
 import { Lobby } from './Lobby.tsx'
 import { InvitePage, RoomPage, SignInPage } from './pages.tsx'
@@ -48,6 +49,7 @@ export function App() {
   const noMedia = useMedia()
   const [media, setMedia] = useState(noMedia)
   useEffect(() => { void findMedia(account.state === 'member').then(setMedia) }, [account.state])
+  useMusicBox(settings.musicVolume)
   // Phones pause sound when the game is left, so every tap makes sure it is on.
   useEffect(() => { window.addEventListener('pointerdown', wakeSound); return () => window.removeEventListener('pointerdown', wakeSound) }, [])
   const look = useMemo(() => ({ logo, numbers, lang }), [logo, numbers, lang])

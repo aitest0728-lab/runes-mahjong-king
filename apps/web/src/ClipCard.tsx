@@ -3,6 +3,7 @@ import type { RuneId } from '@rmk/engine'
 import { ClipWatch, fadedVolume, SONG_CLIPS } from './clips.ts'
 import type { Clip } from './clips.ts'
 import { useMedia } from './media.ts'
+import { music } from './music.ts'
 import type { Loaded, MediaKind } from './media.ts'
 import { RuneTile } from './Runes.tsx'
 import { playBuffer } from './sounds.ts'
@@ -96,6 +97,7 @@ export function UnlockSongs({ lang }: { lang: Lang }) {
   const [needsTap, setNeedsTap] = useState(false)
   useEffect(() => {
     if (!open) return
+    music.hold('unlock', true)
     const me = {}
     const screen = sharedScreen()
     let tap = false
@@ -115,7 +117,7 @@ export function UnlockSongs({ lang }: { lang: Lang }) {
       if (screen.owner !== me || screen.failed || screen.ended || (playing && heard > (tap ? 2500 : 0))) { setOpen(false); return }
       placeShared(place.current)
     }, 60)
-    return () => { asked = true; window.clearInterval(timer); if (screen.owner === me) { screen.stop(); screen.owner = null; placeShared(null) } }
+    return () => { asked = true; music.hold('unlock', false); window.clearInterval(timer); if (screen.owner === me) { screen.stop(); screen.owner = null; placeShared(null) } }
   }, [open])
   if (!open) return null
   return (

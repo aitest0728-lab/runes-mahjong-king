@@ -6,6 +6,7 @@ import { ClipCard, PortraitCard, SongCard, UnlockSongs } from './ClipCard.tsx'
 import { portraitFor, PORTRAITS, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
 import { PracticeClock } from './clock.ts'
 import { useMedia } from './media.ts'
+import { music } from './music.ts'
 import { autoAnswer, isRuneCard, sortForDisplay } from './game.ts'
 import type { Asking } from './game.ts'
 import { Countdown, PickReveal, PickScreen, RuneInfoCard, RuneTile, SynergyChip, SynergyEffect } from './Runes.tsx'
@@ -121,6 +122,10 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
     return () => clearTimeout(timer)
   }, [view, nextBot, send, leaving, reveal, riding, splash, clip])
 
+  // My own music plays through the match, and makes way for rune songs and clips.
+  useEffect(() => { music.setMatch(true); return () => { music.setMatch(false); music.hold('rune', false) } }, [])
+  const runeMusic = song !== null || clip !== null || riding
+  useEffect(() => music.hold('rune', runeMusic), [runeMusic])
   // Get the files for the runes in play ahead of time, so they start at once.
   const media = useMedia()
   const inPlay = view.seats.flatMap((p) => p.runes).join()

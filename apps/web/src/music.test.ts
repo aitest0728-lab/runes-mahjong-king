@@ -1,0 +1,123 @@
+import { describe, expect, test, vi } from 'vitest'
+import { checkFile, MusicPlayer, songName } from './music.ts'
+
+const settle = () => new Promise((r) => setTimeout(r, 0))
+function setup(ids = ['a', 'b', 'c'], broken: string[] = []) {
+  const out = { open: vi.fn(), play: vi.fn(() => Promise.resolve()), pause: vi.fn(), setVolume: vi.fn() }
+  const music = new MusicPlayer(out, (id) => (broken.includes(id) ? Promise.reject(new Error('gone')) : Promise.resolve(`url-${id}`)))
+  music.setVolume(40)
+  music.setTracks(ids)
+  return { out, music }
+}
+
+describe('my own music', () => {
+  test('plays during a match and stops after it', async () => {
+    const { out, music } = setup()
+    expect(music.playing).toBe(false)
+    music.setMatch(true)
+    await settle()
+    expect(out.open).toHaveBeenCalledWith('url-a')
+    expect(music.playing).toBe(true)
+    music.setMatch(false)
+    expect(music.playing).toBe(false)
+    expect(out.pause).toHaveBeenCalled()
+  })
+  test('makes way for a rune song, then carries on with the same track without starting it again', async () => {
+    const { out, music } = setup()
+    music.setMatch(true)
+    await settle()
+    music.hold('song', true)
+    music.hold('clip', true)
+    music.hold('song', false)
+    expect(music.playing).toBe(false)
+    music.hold('clip', false)
+    await settle()
+    expect(music.playing).toBe(true)
+    expect(out.open).toHaveBeenCalledTimes(1)
+  })
+  test('goes on to the next track and comes round again', async () => {
+    const { music } = setup(['a', 'b'])
+    music.setMatch(true)
+    await settle()
+    music.next()
+    await settle()
+    expect(music.current).toBe('b')
+    music.next()
+    await settle()
+    expect(music.current).toBe('a')
+  })
+  test('a track can be tried in settings, and stops when settings close', async () => {
+    const { music } = setup()
+    music.toggle('c')
+    await settle()
+    expect([music.current, music.playing]).toEqual(['c', true])
+    music.endPreview()
+    expect(music.playing).toBe(false)
+  })
+  test('pressing the track that is playing pauses it, even in a match', async () => {
+    const { music } = setup()
+    music.setMatch(true)
+    await settle()
+    music.toggle('a')
+    expect(music.playing).toBe(false)
+    music.hold('song', true)
+    music.hold('song', false)
+    await settle()
+    expect(music.playing).toBe(false)
+    music.toggle('a')
+    await settle()
+    expect(music.playing).toBe(true)
+  })
+  test('volume 0 means off', async () => {
+    const { music } = setup()
+    music.setVolume(0)
+    music.setMatch(true)
+    await settle()
+    expect(music.playing).toBe(false)
+  })
+  test('removing the track that is playing moves on to another', async () => {
+    const { music } = setup()
+    music.setMatch(true)
+    await settle()
+    music.setTracks(['b', 'c'])
+    await settle()
+    expect([music.current, music.playing]).toEqual(['b', true])
+    music.setTracks([])
+    expect(music.playing).toBe(false)
+  })
+  test('a track that will not load is skipped, and all broken means silence, not an endless loop', async () => {
+    const one = setup(['a', 'b'], ['a'])
+    one.music.setMatch(true)
+    await settle(); await settle()
+    expect([one.music.current, one.music.playing]).toEqual(['b', true])
+    const none = setup(['a', 'b'], ['a', 'b'])
+    none.music.setMatch(true)
+    await settle(); await settle(); await settle()
+    expect(none.music.playing).toBe(false)
+  })
+  test('when the phone wants a tap first, the next tap starts it', async () => {
+    const { out, music } = setup()
+    out.play.mockRejectedValueOnce(new Error('NotAllowedError'))
+    music.setMatch(true)
+    await settle()
+    expect(music.playing).toBe(false)
+    music.sync()
+    await settle()
+    expect(music.playing).toBe(true)
+  })
+})
+
+describe('adding files', () => {
+  test('names lose their ending', () => {
+    expect(songName('想和你.mp3')).toBe('想和你')
+    expect(songName('my.song.m4a')).toBe('my.song')
+  })
+  test('only sound files of a sensible size, up to 20', () => {
+    const file = (name: string, type = '', size = 5e6) => ({ name, type, size })
+    expect(checkFile(file('a.mp3', 'audio/mpeg'), 0)).toBeNull()
+    expect(checkFile(file('a.m4a'), 0)).toBeNull() // some phones give no type
+    expect(checkFile(file('a.pdf', 'application/pdf'), 0)).toBe('musicBadFile')
+    expect(checkFile(file('a.mp3', 'audio/mpeg', 60e6), 0)).toBe('musicTooBig')
+    expect(checkFile(file('a.mp3', 'audio/mpeg'), 20)).toBe('musicFull')
+  })
+})

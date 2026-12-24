@@ -47,6 +47,18 @@ export async function decodeSound(bytes: ArrayBuffer): Promise<AudioBuffer | nul
   try { return await (context ?? new OfflineAudioContext(2, 1, 44_100)).decodeAudioData(bytes) } catch { return null }
 }
 
+const mixed = new WeakMap<HTMLMediaElement, GainNode>()
+/** Sends an audio element through the game's own output, and returns its volume control. Null before the first tap. */
+export function throughMixer(element: HTMLMediaElement): GainNode | null {
+  let gain = mixed.get(element) ?? null
+  if (!gain && context) {
+    gain = context.createGain()
+    context.createMediaElementSource(element).connect(gain).connect(context.destination)
+    mixed.set(element, gain)
+  }
+  return gain
+}
+
 export interface Playing { setVolume: (volume: number) => void; stop: () => void }
 /** Plays a decoded file from `from` seconds in, through the same output the effects use, which one tap has already unlocked. */
 export function playBuffer(sound: AudioBuffer, from: number, volume: number): Playing | null {

@@ -364,7 +364,7 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 
 ### 8.3 Background music
 - Five original or CC0 tracks: 茶餐廳, 霓虹夜, 新年, 對決 and 雨夜 lo-fi.
-- Players can add audio files, which stay in their own browser and are heard only by them, or paste a YouTube link.
+- **My music (built):** in settings, players can add up to 20 of their own audio files of up to 40 MB each. The files stay in that browser on that device, are never uploaded, and are heard only by them. They play one after another during a match, and pause for rune songs, clips and the 旋轉木馬 ride. Pasting a YouTube link is not built.
 - Separate volumes for rune songs, rune clips and sound effects (built), and later for background music.
 - Sound effects for discards, draws, 上, 碰, 槓, 食糊, 自摸, 出銃, 流局, flowers and runes are made in the browser, so there are no files to license. Calls are spoken with the device's Cantonese voice if it has one (built).
 

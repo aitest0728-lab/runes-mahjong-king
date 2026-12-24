@@ -9,13 +9,15 @@ export interface Settings {
   songVolume: number
   clipVolume: number
   effectVolume: number
+  /** The player's own songs. */
+  musicVolume: number
   /** Speak 上, 碰, 槓 and 食糊 aloud. */
   voice: boolean
   /** Small numbers on the 筒 tiles. */
   numbers: boolean
 }
 
-export const DEFAULTS: Settings = { discard: 'double', tapTable: false, songVolume: 55, clipVolume: 75, effectVolume: 70, voice: true, numbers: true }
+export const DEFAULTS: Settings = { discard: 'double', tapTable: false, songVolume: 55, clipVolume: 75, effectVolume: 70, musicVolume: 35, voice: true, numbers: true }
 const KEY = 'settings'
 
 /** Reads saved settings, replacing anything missing or invalid with a default. */
@@ -24,7 +26,7 @@ export function readSettings(text: string | null): Settings {
   try { saved = JSON.parse(text ?? '{}') ?? {} } catch { /* damaged data: use the defaults */ }
   const result: Settings = { ...DEFAULTS }
   if (saved.discard === 'single' || saved.discard === 'double') result.discard = saved.discard
-  for (const key of ['songVolume', 'clipVolume', 'effectVolume'] as const) {
+  for (const key of ['songVolume', 'clipVolume', 'effectVolume', 'musicVolume'] as const) {
     const value = saved[key]
     if (typeof value === 'number' && Number.isFinite(value)) result[key] = Math.max(0, Math.min(100, Math.round(value)))
   }

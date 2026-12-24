@@ -6,7 +6,7 @@ import { soundsFor } from './sounds.ts'
 describe('settings', () => {
   test('nothing saved gives the defaults', () => expect(readSettings(null)).toEqual(DEFAULTS))
   test('saved choices are kept', () => {
-    const mine = { ...DEFAULTS, discard: 'single', songVolume: 0, voice: false }
+    const mine = { ...DEFAULTS, discard: 'single', songVolume: 0, musicVolume: 10, voice: false }
     expect(readSettings(JSON.stringify(mine))).toEqual(mine)
   })
   test('broken or strange saved data falls back to safe values', () => {
