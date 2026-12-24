@@ -2,7 +2,7 @@ import { payout } from './points.ts'
 import { randomFrom, shuffle } from './random.ts'
 import { areNeighbours, offerable, RUNE_IDS, RUNE_TYPES, tileBonus } from './runes.ts'
 import type { RuneId, RuneType } from './runes.ts'
-import { addLines, scoreFlowers, scoreHand } from './score.ts'
+import { addLines, handFaan, scoreFlowers, scoreHand } from './score.ts'
 import type { Pattern, Score } from './score.ts'
 import {
   after, B5_PAYMENT, cloneState, flowerCount, freshHand, has, matchUsesLeft, seatWind, SEATS, spend, synergy, turnsFrom, unlocked, usesLeft,
@@ -279,13 +279,13 @@ function checkWin(s: MatchState, seat: Seat, concealed: Kind[], winTile: Kind, f
   const runes = me.runes.length > 0
   const score = scoreHand({
     concealed, winTile, melds: me.melds, flowers: me.flowers.map(kindOf), hadFlower: me.hadFlower,
-    seatWind: seatWind(s.dealer, seat), roundWind: s.roundWind, lastTile: s.wall.length === 0, ...flags,
+    seatWind: seatWind(s.dealer, seat), roundWind: s.roundWind, lastTile: s.wall.length === 0, minFaan: s.config.minFaan, ...flags,
     ...(runes && {
       smallFormation: has(me, 'A7'), wildRed: has(me, 'D5') && seat === s.dealer,
       tileBonus: (kinds: Kind[]) => tileBonus(me.runes, kinds), extra: certainBonus(s, seat),
     }),
   })
-  return score && score.faan >= s.config.minFaan ? score : null
+  return score && handFaan(score) >= s.config.minFaan ? score : null
 }
 
 /** 番 from runes that do not depend on the tiles. */

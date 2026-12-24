@@ -231,7 +231,7 @@ function handCost(view: PlayerView, counts: number[], melds: Meld[]): number {
   return Math.max(0, best - wilds)
 }
 
-/** 番 we can already count on from flowers, honours and runes. */
+/** 番 we can already count on from flowers and honours. Rune extras do not count towards the minimum. */
 function steadyFaan(view: PlayerView, counts: number[], melds: Meld[]): number {
   const me = view.seats[view.me]
   let faan = me.flowers.length === 0 ? 0.6 : me.flowers.filter((f) => (kindOf(f) - 34) % 4 === me.wind).length
@@ -241,15 +241,6 @@ function steadyFaan(view: PlayerView, counts: number[], melds: Meld[]): number {
     if (melds.some((m) => m.kind === kind) || counts[kind] >= 3) faan += worth
     else if (counts[kind] === 2) faan += worth * 0.5
   }
-  if (me.runes.length === 0) return faan
-  if (me.runes.includes('B1') && view.wonLast) faan += 2
-  if ((view.used.B6 ?? 0) > 0) faan += 1
-  if (me.runes.includes('D2') && me.flowers.length >= 6) faan += 7
-  if (me.runes.includes('A5')) {
-    const ranks = [1, 3, 5].map((rank) => counts[rank] + counts[rank + 9] + counts[rank + 18])
-    faan += Math.min(...ranks) * 0.8
-  }
-  if (me.runes.includes('A3') && melds.every((m) => !isTerminal(m.kind)) && counts.every((n, kind) => n === 0 || !isTerminal(kind))) faan += 0.8
   return faan
 }
 

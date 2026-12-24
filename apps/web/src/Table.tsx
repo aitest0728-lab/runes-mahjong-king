@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { kindOf, SYNERGIES, SYNERGY_IDS, synergyLevel } from '@rmk/engine'
+import { handFaan, kindOf, SYNERGIES, SYNERGY_IDS, synergyLevel } from '@rmk/engine'
 import type { Action, GameEvent, PlayerView, RuneId, Seat, SeatAction, SynergyId, TableMeld, TileId } from '@rmk/engine'
 import { Carousel } from './Carousel.tsx'
 import { ClipCard, loadYouTube, PortraitCard, SongCard } from './ClipCard.tsx'
-import { portraitFor, PORTRAITS, RUNE_CLIPS, SONG_CLIPS, songForEvent, songForPicks } from './clips.ts'
+import { portraitFor, PORTRAITS, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
 import { autoAnswer, isRuneCard, sortForDisplay } from './game.ts'
 import type { Asking } from './game.ts'
 import { Countdown, PickReveal, PickScreen, RuneInfoCard, RuneTile, SynergyChip, SynergyEffect } from './Runes.tsx'
@@ -100,8 +100,6 @@ export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRul
     if (before.view.phase.type === 'pick' && view.phase.type !== 'pick') {
       const picks = view.seats.map((p) => p.runes.at(-1)!)
       setReveal(picks)
-      const chorus = songForPicks(picks)
-      if (chorus) playSong(chorus)
       const mine = view.seats[ME].runes
       setEffect(SYNERGY_IDS.find((id) => synergyLevel(mine, id) > synergyLevel(mine.slice(0, -1), id)) ?? null)
     }
@@ -470,6 +468,7 @@ function HandOver({ view, lang, waiting, onNext }: { view: PlayerView; lang: Lan
           <header>
             <h2>{name(result.winner)} <em>{t(result.discarder === null && result.winTile !== null ? 'selfWin' : 'win')}</em></h2>
             <p className="big">{result.score.faan}<small>番</small></p>
+            {result.score.faan > handFaan(result.score) && <p className="paid">{t('handOnly')} {handFaan(result.score)}番 + {t('runeExtra')} {result.score.faan - handFaan(result.score)}番</p>}
             {result.paidFaan !== undefined && result.paidFaan !== result.score.faan && <p className="paid">{t('paid')} <b>{result.paidFaan}番</b></p>}
           </header>
           <p>{result.discarder === null ? t('allPay') : `${name(result.discarder)} ${t('discardedBy')}`}</p>

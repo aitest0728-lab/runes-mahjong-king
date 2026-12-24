@@ -27,7 +27,7 @@ const testName = import.meta.env.DEV ? new URLSearchParams(location.search).get(
 
 export function useAccount(): Account {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
-  const [profile, setProfile] = useState<Profile | null>(testName ? { id: `test-${testName}`, name: testName, icon: 'A1', isOwner: false } : null)
+  const [profile, setProfile] = useState<Profile | null>(testName ? { id: `test-${testName}`, name: testName, icon: 'A1', isOwner: testName === 'owner' } : null)
   const [state, setState] = useState<AccountState>(testName ? 'member' : 'loading')
 
   useEffect(() => {

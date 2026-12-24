@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { DEFAULT_SETTINGS } from '@rmk/protocol'
 import type { Settings } from '@rmk/protocol'
 import type { Account } from './account.ts'
 import { ICONS, PlayerIcon } from './icons.tsx'
 import { PeopleContext } from './names.ts'
-import { createRoom, readRoomCode, useQueue, useRoom } from './online.ts'
-import { Portfolio } from './Portfolio.tsx'
+import { useRoom } from './online.ts'
 import { Table } from './Table.tsx'
 import { translate } from './text.ts'
 import type { Lang, TextKey } from './text.ts'
@@ -68,61 +66,7 @@ export function InvitePage({ account, lang }: { account: Account; lang: Lang }) 
   )
 }
 
-export function Lobby({ account, lang, onRoom, onPractice }: { account: Account; lang: Lang; onRoom: (code: string) => void; onPractice: (rules: Pick<Settings, 'mode' | 'length'>) => void }) {
-  const t = translate(lang)
-  const [mode, setMode] = useState<Settings['mode']>('rune')
-  const [length, setLength] = useState<Settings['length']>('east')
-  const [queueing, setQueueing] = useState(false)
-  const [typed, setTyped] = useState('')
-  const [problem, setProblem] = useState<TextKey | null>(null)
-  const [invite, setInvite] = useState<string | null>(null)
-  const [about, setAbout] = useState<'stats' | 'edit' | null>(null)
-  const rules = useMemo(() => (queueing ? { mode, length } : null), [queueing, mode, length])
-  const waiting = useQueue(rules, account.token, onRoom)
-  const profile = account.profile!
-
-  const make = async () => {
-    const code = await createRoom({ ...DEFAULT_SETTINGS, mode, length }, account.token)
-    if (code) onRoom(code)
-    else setProblem('offline')
-  }
-  const go = () => { const code = readRoomCode(typed); if (code) onRoom(code); else setProblem('badRoom') }
-
-  if (about === 'edit') return <EditProfile account={account} lang={lang} onClose={() => setAbout('stats')} />
-  if (about === 'stats') return <Portfolio id={profile.id} find={account.card} lang={lang} own onEdit={() => setAbout('edit')} onClose={() => setAbout(null)} />
-  if (queueing) return (
-    <div className="queue">
-      <h2>{t('finding')}</h2>
-      <p className="big">{waiting?.players ?? 1}<small>/4</small></p>
-      <p className="tagline">{waiting ? <Seconds until={waiting.until} text={t('botsIn')} /> : t('connecting')}</p>
-      <button className="start quiet-button" onClick={() => setQueueing(false)}>{t('cancel')}</button>
-    </div>
-  )
-  return (
-    <>
-      <button className="me-chip" onClick={() => setAbout('stats')} aria-label={t('myStats')}><PlayerIcon id={profile.icon} /><b>{profile.name}</b><small>{t('myStats')}</small></button>
-      <Choice label={t('start')} value={mode} onChange={setMode} options={[['rune', t('runeMode'), t('runeNote')], ['normal', t('classic'), t('classicNote')]]} />
-      <Choice label={t('start')} value={length} onChange={setLength} options={[['east', t('east'), t('eastNote')], ['half', t('half'), t('halfNote')]]} />
-      <button className="start" onClick={() => setQueueing(true)}>{t('quickMatch')}</button>
-      <div className="two">
-        <button className="side-button" onClick={() => void make()}>{t('makeRoom')}</button>
-        <button className="side-button" onClick={() => onPractice({ mode, length })}>{t('practice')}</button>
-      </div>
-      <form className="join" onSubmit={(e) => { e.preventDefault(); go() }}>
-        <input value={typed} maxLength={9} placeholder={t('roomCode')} aria-label={t('roomCode')} autoComplete="off" autoCapitalize="characters" onChange={(e) => { setTyped(e.target.value); setProblem(null) }} />
-        <button className="side-button">{t('enter')}</button>
-      </form>
-      {problem && <p className="problem" role="alert">{t(problem)}</p>}
-      {profile.isOwner && (
-        <div className="invite-box">{invite
-          ? <><span>{t('inviteReady')}</span><CopyText text={invite} lang={lang} /></>
-          : <button className="side-button" onClick={() => void account.invite().then((code) => (code ? setInvite(code) : setProblem('offline')))}>{t('makeInvite')}</button>}</div>
-      )}
-    </>
-  )
-}
-
-function EditProfile({ account, lang, onClose }: { account: Account; lang: Lang; onClose: () => void }) {
+export function EditProfile({ account, lang, onClose }: { account: Account; lang: Lang; onClose: () => void }) {
   const t = translate(lang)
   const [name, setName] = useState(account.profile!.name)
   const [icon, setIcon] = useState(account.profile!.icon)
@@ -190,7 +134,7 @@ export function RoomPage({ code, account, lang, onLeave, frame, table }: { code:
   )
 }
 
-function CopyText({ text, link, lang }: { text: string; link?: string; lang: Lang }) {
+export function CopyText({ text, link, lang }: { text: string; link?: string; lang: Lang }) {
   const t = translate(lang)
   const [done, setDone] = useState(false)
   const timer = useRef(0)
@@ -199,7 +143,7 @@ function CopyText({ text, link, lang }: { text: string; link?: string; lang: Lan
   return <div className="copy"><code>{text}</code><button className="side-button" onClick={copy}>{t(done ? 'copied' : link ? 'copyLink' : 'copy')}</button></div>
 }
 
-function Seconds({ until, text }: { until: number; text: string }) {
+export function Seconds({ until, text }: { until: number; text: string }) {
   const [now, setNow] = useState(Date.now())
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 250); return () => clearInterval(timer) }, [])
   return <>{text.replace('{n}', String(Math.max(0, Math.ceil((until - now) / 1000))))}</>

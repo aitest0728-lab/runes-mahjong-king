@@ -3,7 +3,8 @@ import { apply, createMatch, legalActions, viewFor } from '../src/match.ts'
 import type { Action, MatchState } from '../src/match.ts'
 import { offerable, RUNES, SYNERGIES, synergyLevel } from '../src/runes.ts'
 import type { RuneId } from '../src/runes.ts'
-import { scoreHand } from '../src/score.ts'
+import { handFaan, scoreHand } from '../src/score.ts'
+import type { Score } from '../src/score.ts'
 import { kindOf } from '../src/tiles.ts'
 import type { Seat } from '../src/tiles.ts'
 import { SEED, table, tileIn } from './table.ts'
@@ -637,3 +638,36 @@ describe('scoring order and interactions', () => {
     expect(s.phase.type).toBe('turn')
   })
 })
+
+describe('rune 番 are extra: the hand itself must reach the minimum', () => {
+  const six = [38, 39, 40, 41]
+  const cases: [string, () => MatchState][] = [
+    ['A5', () => dealIn(['', '', 'A5', ''])],
+    ['B1', () => { const s = dealIn(['', '', 'B1', '']); s.lastWinner = 2; return s }],
+    ['D2', () => { const s = dealIn(['', '', 'D2', ''], { flowers: [[], [], six, []] }); s.seats[2].flowers.push(...s.seats[3].flowers.splice(0)); return s }],
+  ]
+  test.each(cases)('%s cannot lift a hand to the minimum, but still pays on top', (rune, make) => {
+    const won = winOn9b(make())
+    const { score } = (won.phase as { result: { score: Score } }).result
+    const hand = handFaan(score)
+    expect(faanOf(won, rune)).toBeGreaterThan(0)
+    expect(score.faan).toBeGreaterThan(hand)
+    const at = (minFaan: number) => { const s = make(); s.config = { ...s.config, minFaan }; return types(drop(s, 0, '9b'), 2) }
+    expect(at(hand)).toContain('win')
+    expect(at(hand + 1)).not.toContain('win')
+  })
+  test('柒少陣 is a hand of its own, so its 番 count', () => {
+    expect(handFaan(scoreHand(ctx(small7, { smallFormation: true }))!)).toBe(4)
+  })
+  test('白搭牌 picks a tile that makes the hand valid, even if another tile would pay more', () => {
+    const hand = (minFaan: number) => scoreHand(ctx('123d 123d 456d EE 99d R', {
+      wildRed: true, minFaan, tileBonus: (kinds) => (kinds.filter((x) => x === 8).length === 3 ? [{ id: 'A5', faan: 5 }] : []),
+    }))!
+    const rich = hand(0)
+    expect(rich.patterns.some((p) => p.id === 'A5')).toBe(true)
+    const valid = hand(handFaan(rich) + 1)
+    expect(valid.patterns.some((p) => p.id === 'A5')).toBe(false)
+    expect(handFaan(valid)).toBeGreaterThan(handFaan(rich))
+  })
+})
+const small7 = '123d 44d 55b 77c EE 222b'

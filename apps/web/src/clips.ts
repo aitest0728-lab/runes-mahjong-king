@@ -22,7 +22,6 @@ export const RUNE_CLIPS: Partial<Record<RuneId, Clip>> = {
 /** Whole choruses, played in a small card while the game goes on. */
 export const SONG_CLIPS: Partial<Record<RuneId, Clip>> = {
   A4: { video: 'FM3JBhWyKVg', start: 148, seconds: 33.8, credit: '想和你 · 周殷廷' },
-  A6: { video: 'xigp_04qQtY', start: 23, seconds: 23.6, credit: 'FB愛不完 · 床哥 × Novel Fergus' },
   B6: { video: 'KIII4bQLVh4', start: 94, seconds: 24, credit: '仙女座事故 · 陳健安 良少' },
   B4: { video: 'TnC9SodBq-8', start: 70, seconds: 29.2, credit: '遲了悔改 · 周殷廷' },
   C4: { video: 'jaq4PAAKNUM', start: 40, seconds: 23.8, credit: '阿修羅 · 周殷廷' },
@@ -46,12 +45,11 @@ export function portraitFor(events: readonly GameEvent[]): RuneId | null {
   return null
 }
 
-/** The song to play when a rune is used. FB愛 has its own shout, so its song plays on picking it. */
+/** The song to play when a rune is used. Picking a rune is always silent. */
 export function songForEvent({ rune, seat }: Extract<GameEvent, { type: 'rune' }>, human: Seat): RuneId | null {
-  if (rune === 'steal' || rune === 'A6' || !SONG_CLIPS[rune]) return null
+  if (rune === 'steal' || !SONG_CLIPS[rune]) return null
   return rune === 'D6' && seat === human ? null : rune
 }
-export const songForPicks = (picks: readonly RuneId[]): RuneId | null => (picks.includes('A6') ? 'A6' : null)
 
 const FADE = 0.4
 /** Fades a song out over its last moments. */

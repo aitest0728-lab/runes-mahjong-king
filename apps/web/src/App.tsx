@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 import type { MatchConfig } from '@rmk/engine'
 import { findLogo, useAccount } from './account.ts'
 import { readRoomCode } from './online.ts'
-import { InvitePage, Lobby, RoomPage, SignInPage } from './pages.tsx'
+import { Lobby } from './Lobby.tsx'
+import { InvitePage, RoomPage, SignInPage } from './pages.tsx'
 import { FAAN_ROWS, PATTERNS, pick, translate } from './text.ts'
 import type { Lang } from './text.ts'
 import { RuneBook } from './Runes.tsx'
@@ -65,11 +66,12 @@ export function App() {
   }
   const table = { settings, onSettings: () => setTuning(true), lang, onRules: () => setRules(true), onBook: () => setBook(true) }
 
+  const logoMark = <h1 aria-label={t('title')}><img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="72" height="72" /><span aria-hidden="true">Runes <br />Mahjong King</span></h1>
   const frame = (inside: ReactNode) => (
     <main className="home">
       <Street />
       <div className="home-card">
-        <h1 className={lang}><span>{t('title')}</span></h1>
+        {logoMark}
         {inside}
         <div className="home-links">
           <button onClick={() => setBook(true)}>{t('runeBook')}</button>
@@ -90,7 +92,7 @@ export function App() {
       </SignInPage>,
     )
     if (room) return <RoomPage key={room} code={room} account={account} lang={lang} onLeave={() => enter(null)} frame={frame} table={table} />
-    return frame(<Lobby account={account} lang={lang} onRoom={enter} onPractice={practise} />)
+    return <Lobby account={account} lang={lang} logo={logoMark} onRoom={enter} onPractice={practise} onBook={() => setBook(true)} onRules={() => setRules(true)} onSettings={() => setTuning(true)} />
   }
 
   return (
@@ -103,6 +105,7 @@ export function App() {
           <section className="sheet rules" tabIndex={-1} ref={(el) => el?.focus({ preventScroll: true })} role="dialog" aria-modal="true" aria-label={t('faanTable')} onClick={(e) => e.stopPropagation()}>
             <h2>{t('faanTable')}</h2>
             <dl>{FAAN_ROWS.map(({ faan, ids }) => <div key={faan}><dt>{faan}<small>番</small></dt><dd>{ids.map((id) => <span key={id}>{pick(PATTERNS[id], lang)}</span>)}</dd></div>)}</dl>
+            <p className="extra-note">{t('extraNote')}</p>
             <button className="primary" onClick={() => setRules(false)}>{t('close')}</button>
           </section>
         </div>

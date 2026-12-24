@@ -8,7 +8,7 @@ Menu names were checked against each service's own help pages on 24 December 202
 
 | Part | Result |
 |---|---|
-| GitHub | [aitest0728-lab/runes-mahjong-king](https://github.com/aitest0728-lab/runes-mahjong-king), public and empty, Pages set to GitHub Actions |
+| GitHub | [aitest0728-lab/runes-mahjong-king](https://github.com/aitest0728-lab/runes-mahjong-king), public. Every push to `main` runs the tests, then publishes to <https://aitest0728-lab.github.io/runes-mahjong-king/> |
 | Supabase | Project `runes-mahjong-king` in Singapore, Free plan. Tables, rules and the private `media` folder were added from `supabase/migrations` |
 | Google sign-in | Switched on. The app is still in testing: publishing needs a home page and privacy policy link, which come in stage 3 |
 | Cloudflare | Free account. The game server runs at `runes-mahjong-king.aitest0728.workers.dev`. `npm run deploy` in `apps/server` updates it, and `add-secret-key.cmd` saves the Supabase secret key |

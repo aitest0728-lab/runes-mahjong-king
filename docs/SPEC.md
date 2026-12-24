@@ -45,7 +45,7 @@ A private, invite-only Hong Kong mahjong web game for four players, with an opti
 - Priority is 食糊 > 碰/槓 > 上.
 - If several players can win on one discard, the first in turn order from the discarder wins (截糊). **[default]**
 - 搶槓 applies to a 加槓. 十三么 may also rob a 暗槓. **[default]**
-- 詐糊 cannot happen, because the win button only appears for a valid hand of at least 3番.
+- 詐糊 cannot happen, because the win button only appears for a valid hand of at least 3番, not counting rune extras.
 
 ### 2.3 Dealer
 - Dealer wins: dealer stays (連莊), with no limit on repeats.
@@ -137,7 +137,7 @@ B3, C6, D3 and D5 need the dealer seat. They are offered only if the player stil
 
 ### 3.4 The 27 runes
 
-"番" bonuses count towards the 3番 minimum. "Button" means the player triggers it.
+Rune 番 (A3, A5, B1, B6, D2) are extra: the hand itself must reach the 3番 minimum first. 柒少陣 (A7) is a hand type of its own, so its 番 do count. "Button" means the player triggers it.
 
 **Type A**
 
@@ -219,8 +219,8 @@ Three different runes from a group activate the first effect, and all four add t
 ### 3.6 Scoring order
 
 1. Find the hand's best base 番.
-2. Add the winner's rune 番 (A3, A5, B1, B6, C7, D2).
-3. Check the 3番 minimum.
+2. Check the 3番 minimum against the base 番.
+3. Add the winner's rune 番 (A3, A5, B1, B6, D2).
 4. Cap at 10番.
 5. Apply 超陰鼠: −1番 for each holder who hits, to a minimum of 1番.
 6. For a discard win, apply the discarder's 指老虎 (half, rounded up), then 花遮. Minimum 1番.
@@ -342,7 +342,6 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 | Rune | Media | Source until files are supplied | Start time |
 |---|---|---|---|
 | A4 | 想和你, chorus | [YouTube](https://www.youtube.com/watch?v=FM3JBhWyKVg&t=148) (built) | 2:28–3:01 |
-| A6 | FB愛不完, chorus, when anyone picks the rune | [YouTube](https://www.youtube.com/watch?v=xigp_04qQtY&t=23) (built) | 0:23–0:46 |
 | A6 | 「咁撚FIRM」 action and voice, on each use | [YouTube](https://www.youtube.com/watch?v=RTJ2hfPg9dY&t=551) | 9:11, end to be set |
 | B4 | 遲了悔改, chorus | [YouTube](https://www.youtube.com/watch?v=TnC9SodBq-8&t=70) (built) | 1:10–1:39 |
 | B6 | 仙女座事故, chorus | [YouTube](https://www.youtube.com/watch?v=KIII4bQLVh4&t=94) (built) | 1:34–1:58 |
@@ -353,6 +352,7 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 | C7 | Siuuu moment, chosen by the owner | [JFFLive highlights by 隆巴仔](https://www.youtube.com/watch?v=uVRp2NftiS4&t=150) (built) | 2:30–2:35.75, ending on "shi~" |
 | D6 | 旋轉木馬, chorus, in time with the rhythm game | [YouTube](https://www.youtube.com/watch?v=YjKifCk-RU0&t=56) (built) | 0:56–1:23 |
 
+- Picking a rune is silent. Songs and clips play only when a rune is used.
 - Songs play their whole chorus, about 20–34 seconds, in a small card while the game goes on. A new song replaces the one playing. The FIRM (3 seconds) and Siuuu (6 seconds) clips are not songs: they play large in the middle and hold up the table until they end or are skipped. They pause a song, which then carries on.
 - YouTube clips play in a visible card of at least 200 × 200 pixels, started together for the whole table. Ads and short loading delays are possible.
 - Play never waits for a song, except that the 旋轉木馬 rhythm game starts with its music.
@@ -394,6 +394,8 @@ Hong Kong neon at night around a green felt table. All tiles, rank logos and ico
 **Accessibility:** a reduced-motion setting, suits that do not rely on colour alone, and full keyboard play on desktop.
 
 **Player settings (built):** tap twice or once to discard, tap the table to discard the drawn tile (never when a win or 槓 is possible), the volumes above, spoken calls, 筒 numbers and language. They are saved on the device.
+
+**Lobby:** a felt table where each function is a mahjong tile that opens a pop-out. On phones it has two pages, 開檯 and 資料; a computer shows both at once.
 
 **Pages:** login/invite, lobby, room, table, rune pick, result, profile, builds, rune stats, rune ideas, leaderboard, settings, rules, credits.
 
@@ -484,7 +486,7 @@ No project file contains an absolute path, so the folder can be moved to another
 ## 13. Credits page
 - States that this is an unofficial, non-commercial fan project, not endorsed by JFFT, any artist, club or person shown.
 - Credits 符文麻雀王 by JFFLive/JFFT ([season 1](https://www.youtube.com/watch?v=eW2xlRiI71k), [season 2](https://www.youtube.com/watch?v=t-lxszh-n_Y)) for the rune ideas.
-- Lists each song with artists and link: 想和你, 遲了悔改 and 阿修羅 (周殷廷), FB愛不完 (床哥 × Novel Fergus), 仙女座事故 (陳健安, 良少), 甕中之鱉 (Endy Chow) and 旋轉木馬 (ICHIBAN GIRLS; 黃淑蔓 and JFFT).
+- Lists each song with artists and link: 想和你, 遲了悔改 and 阿修羅 (周殷廷), 仙女座事故 (陳健安, 良少), 甕中之鱉 (Endy Chow) and 旋轉木馬 (ICHIBAN GIRLS; 黃淑蔓 and JFFT).
 - Credits the logo on the 筒 tiles to JFFT.
 - Lists the video sources, including 隆巴仔's highlight video for FIRM, and the [stream](https://www.youtube.com/live/gZbCY1qRJn4) behind the C4 photo.
 - Lists rule sources, fonts, sounds, music and open-source software with their licences.

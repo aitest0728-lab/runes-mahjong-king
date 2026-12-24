@@ -15,6 +15,13 @@ export type PatternId =
 export interface Pattern { id: PatternId | RuneId; faan: number }
 export interface Score { faan: number; patterns: Pattern[] }
 
+/** 番 that runes add on top of a finished hand. 柒少陣 (A7) is a hand of its own, so it is not here. */
+const RUNE_EXTRAS: ReadonlySet<string> = new Set<RuneId>(['A3', 'A5', 'B1', 'B6', 'D2'])
+
+/** 番 of the hand itself, without rune extras. Only these count towards the minimum. */
+export const handFaan = (score: Score): number =>
+  Math.min(MAX_FAAN, score.patterns.reduce((sum, p) => sum + (RUNE_EXTRAS.has(p.id) ? 0 : p.faan), 0))
+
 export interface WinContext {
   /** Tiles in hand including the winning tile, without exposed melds or flowers. */
   concealed: Kind[]
@@ -40,6 +47,8 @@ export interface WinContext {
   tileBonus?: (kinds: Kind[]) => Pattern[]
   /** Extra 番 already certain. */
   extra?: Pattern[]
+  /** The hand's own 番 needed to win. With 白搭牌, a tile that reaches it beats one that only pays more. */
+  minFaan?: number
 }
 
 interface HandSet { type: 'chow' | 'pong' | 'kong'; kind: Kind; hidden: boolean }
@@ -82,12 +91,14 @@ function scoreWithWilds(ctx: WinContext): Score | null {
     if (orphans && fixed.length - new Set(fixed).size <= 1) return limit('thirteenOrphans')
   }
   let best: Score | null = null
+  const valid = (score: Score) => handFaan(score) >= (ctx.minFaan ?? 0)
+  const better = (a: Score, b: Score) => (valid(a) === valid(b) ? a.faan > b.faan : valid(a))
   const winTile = ctx.winTile === RED ? -1 : ctx.winTile
   const search = (needed: (counts: number[]) => number, left: number, from: Kind, chosen: Kind[]) => {
     if (needed(counts) !== left) return
     if (left === 0) {
       const score = scoreExact({ ...ctx, winTile, concealed: [...fixed, ...chosen] })
-      if (score && (!best || score.faan > best.faan)) best = score
+      if (score && (!best || better(score, best))) best = score
       return
     }
     for (let kind = from; kind < PLAY_KINDS; kind++) {

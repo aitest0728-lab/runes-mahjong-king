@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
+import { readFileSync } from 'node:fs'
 import type { GameEvent, RuneId } from '@rmk/engine'
-import { clipIsOver, fadedVolume, PORTRAITS, portraitFor, RUNE_CLIPS, SONG_CLIPS, songForEvent, songForPicks } from './clips.ts'
+import { clipIsOver, fadedVolume, PORTRAITS, portraitFor, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
 
 const used = (rune: RuneId, seat: 0 | 1 = 1) => ({ type: 'rune', seat, rune }) as Extract<GameEvent, { type: 'rune' }>
 
@@ -39,8 +40,8 @@ describe('rune clips', () => {
 
 describe('songs', () => {
   // First sung moment and last moment of each chorus, measured in the videos.
-  const CHORUS = { A4: [148.7, 181.3], A6: [23, 46.2], B4: [70.5, 98.75], B6: [94.7, 117.6], C4: [40.1, 63.4], C6: [39, 58.2], D6: [56.3, 82.6] } as const
-  test('five runes play their whole chorus, from before the first word to the end', () => {
+  const CHORUS = { A4: [148.7, 181.3], B4: [70.5, 98.75], B6: [94.7, 117.6], C4: [40.1, 63.4], C6: [39, 58.2], D6: [56.3, 82.6] } as const
+  test('six runes play their whole chorus, from before the first word to the end', () => {
     expect(Object.keys(SONG_CLIPS).sort()).toEqual(Object.keys(CHORUS))
     for (const [id, [first, last]] of Object.entries(CHORUS)) {
       const clip = SONG_CLIPS[id as RuneId]!
@@ -65,10 +66,13 @@ describe('songs', () => {
     expect(songForEvent(used('D6', 1), 0)).toBe('D6')
     expect(songForEvent(used('D6', 0), 0)).toBeNull()
   })
-  test('FB愛 plays when someone picks it, not on each 碰', () => {
-    expect(songForPicks(['A1', 'A6', 'A3', 'A6'])).toBe('A6')
-    expect(songForPicks(['A1', 'A2', 'A3', 'A4'])).toBeNull()
+  test('FB愛 has its shout but no song, so picking it is silent', () => {
+    expect(SONG_CLIPS.A6).toBeUndefined()
     expect(songForEvent(used('A6'), 0)).toBeNull()
+  })
+  test('no code starts a song from a pick', () => {
+    const table = readFileSync(new URL('./Table.tsx', import.meta.url), 'utf8')
+    expect(table).not.toMatch(/songForPicks/)
   })
   test('runes without a song stay silent', () => expect(songForEvent(used('B3'), 0)).toBeNull())
 })
