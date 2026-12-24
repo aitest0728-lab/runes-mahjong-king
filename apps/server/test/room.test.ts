@@ -7,10 +7,10 @@ const FRIENDS: Settings = { mode: 'normal', length: 'east', minFaan: 3, style: '
 const user = (id: string) => ({ id, name: id.toUpperCase(), icon: 'A1' })
 
 /** A room with a clock we control. */
-function setup(settings: Partial<Settings> = {}, players = ['amy']) {
+function setup(settings: Partial<Settings> = {}, players = ['amy'], kind: 'friends' | 'ranked' = 'friends') {
   let now = 1_000_000
   let n = 0
-  const room = new Room(newRoom('ABC234', 'friends', { ...FRIENDS, ...settings }), { now: () => now, random: () => 0.5, seed: () => [++n, 2, 3, 4] })
+  const room = new Room(newRoom('ABC234', kind, { ...FRIENDS, ...settings }), { now: () => now, random: () => 0.5, seed: () => [++n, 2, 3, 4] })
   for (const id of players) { room.join(user(id)); room.connect(id, true) }
   return {
     room,
@@ -135,6 +135,40 @@ describe('playing', () => {
       const before = JSON.stringify(room.data)
       room.say('amy', 1)
       expect(JSON.stringify(room.data)).toBe(before)
+    })
+  })
+  describe('ranked', () => {
+    const FOUR = ['amy', 'ben', 'cat', 'dan']
+    const ranked = (people: string[]) => setup({ mode: 'rune', bots: false }, people, 'ranked')
+    test('needs four real players, and nobody can change the rules', () => {
+      expect(ranked(['amy', 'ben', 'cat']).room.start()).toBe('need-four')
+      const { room } = ranked(FOUR)
+      expect(room.receive('amy', { t: 'settings', settings: { ...FRIENDS, minFaan: 1 } })).toBe('bad-message')
+      expect(room.receive('amy', { t: 'start' })).toBe('bad-message')
+      expect(room.start()).toBeNull()
+    })
+    test('the report says who was still away at the end', () => {
+      const t = ranked(FOUR)
+      t.room.start()
+      for (const id of FOUR) t.room.connect(id, false)
+      playUntil(t, () => t.room.data.match!.handNo > 0)
+      t.room.connect('ben', true)
+      t.room.connect('ben', false)
+      playUntil(t, () => t.room.data.status === 'done')
+      const report = t.room.takeReport()!
+      expect(report.kind).toBe('ranked')
+      expect(report.players.every((p) => p.absent)).toBe(true)
+    })
+    test('LP changes are shown to everyone, also after reconnecting, and there is no second match', () => {
+      const t = ranked(FOUR)
+      t.room.start()
+      for (const id of FOUR) t.room.connect(id, false)
+      playUntil(t, () => t.room.data.status === 'done')
+      expect(t.room.snapshot('cat').room.ranked).toBeNull()
+      t.room.showRanks([{ seat: 0, before: 80, after: 110 }])
+      expect(t.room.snapshot('cat').room.ranked).toEqual([{ seat: 0, before: 80, after: 110 }])
+      t.room.connect('amy', true)
+      expect(t.room.receive('amy', { t: 'again' })).toBe('bad-message')
     })
   })
   test('nonsense from a client never breaks the room', () => {

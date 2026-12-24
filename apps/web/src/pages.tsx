@@ -99,8 +99,8 @@ export function RoomPage({ code, account, lang, onLeave, frame, table }: { code:
   const [backFrom, setBackFrom] = useState<number | null>(null)
   const leave = () => { send({ t: 'leave' }); onLeave() }
 
-  if (link === 'full' || link === 'started' || link === 'not-in-room' || link === 'elsewhere') {
-    const why: TextKey = link === 'full' ? 'roomFull' : link === 'started' ? 'roomStarted' : link === 'elsewhere' ? 'roomElsewhere' : 'roomGone'
+  if (link === 'full' || link === 'started' || link === 'not-in-room' || link === 'elsewhere' || link === 'no-show') {
+    const why: TextKey = link === 'full' ? 'roomFull' : link === 'started' ? 'roomStarted' : link === 'elsewhere' ? 'roomElsewhere' : link === 'no-show' ? 'noShow' : 'roomGone'
     return frame(<><h2>{t(why)}</h2><button className="start" onClick={onLeave}>{t('home')}</button></>)
   }
   if (!room) return frame(<h2>{t('connecting')}</h2>)
@@ -109,7 +109,7 @@ export function RoomPage({ code, account, lang, onLeave, frame, table }: { code:
   if (game && room.status !== 'lobby' && backFrom !== game.step.id) {
     return (
       <PeopleContext value={people}>
-        <Table key={code} game={game} {...table} onAgain={() => (host ? send({ t: 'again' }) : setBackFrom(game.step.id))} onHome={leave} />
+        <Table key={code} game={game} rank={room.kind === 'ranked' ? room.ranked?.find((m) => m.seat === room.you) ?? null : undefined} {...table} onAgain={() => (host ? send({ t: 'again' }) : setBackFrom(game.step.id))} onHome={leave} />
         {link === 'lost' && <div className="line-lost" role="status">{t('reconnecting')}</div>}
       </PeopleContext>
     )
@@ -119,7 +119,7 @@ export function RoomPage({ code, account, lang, onLeave, frame, table }: { code:
   const fixed = !host || room.status !== 'lobby'
   return frame(
     <>
-      <h2>{t(room.kind === 'normal' ? 'table' : 'friendsRoom')}</h2>
+      <h2>{t(room.kind === 'ranked' ? 'ranked' : room.kind === 'normal' ? 'table' : 'friendsRoom')}</h2>
       {room.kind === 'friends' && <CopyText text={code} link={`${location.origin}${location.pathname}#room=${code}`} lang={lang} />}
       <ol className="seats">{room.seats.map((s, i) => (
         <li key={i} className={`${i === room.you ? 'me' : ''} ${s && !s.connected ? 'away' : ''}`}>{s ? <><PlayerIcon id={s.icon} /><b>{s.name}</b><small>{i === room.host ? t('host') : s.connected ? '' : t('away')}</small></> : <span>{t(settings.bots ? 'botSeat' : 'emptySeat')}</span>}</li>
@@ -134,7 +134,7 @@ export function RoomPage({ code, account, lang, onLeave, frame, table }: { code:
           <Choice label={t('bots')} disabled={fixed} value={settings.bots ? 'yes' : 'no'} onChange={(v) => set({ bots: v === 'yes' })} options={[['yes', t('withBots')], ['no', t('noBots')]]} />
         </div>
       )}
-      {room.status === 'done' ? (host ? <button className="start" onClick={() => send({ t: 'again' })}>{t('again')}</button> : <p className="tagline">{t('waitHost')}</p>)
+      {room.kind === 'ranked' ? <p className="tagline">{t(room.status === 'lobby' ? 'needFour' : 'rankedDone')}</p> : room.status === 'done' ? (host ? <button className="start" onClick={() => send({ t: 'again' })}>{t('again')}</button> : <p className="tagline">{t('waitHost')}</p>)
         : host ? <button className="start" disabled={!settings.bots && room.seats.some((s) => !s)} onClick={() => send({ t: 'start' })}>{t('start')}</button>
           : <p className="tagline">{t('waitHost')}</p>}
       <div className="home-links"><button onClick={leave}>{t('leave')}</button></div>

@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.ts'
 import { MediaLibrary } from './media.ts'
+import type { Standing } from './Leaderboard.tsx'
 import { EMPTY_CARD } from './stats.ts'
 import type { PlayerCard } from './stats.ts'
 
@@ -21,6 +22,8 @@ export interface Account {
   invite: () => Promise<string | null>
   /** Looks up any member's record. */
   card: (id: string) => Promise<PlayerCard | null>
+  /** The leaderboard of one ladder, best first. */
+  standings: (mode: 'normal' | 'rune') => Promise<Standing[] | null>
 }
 
 /** On this computer only, `?as=amy` plays as a test user, matching the server's test login. */
@@ -55,9 +58,14 @@ export function useAccount(): Account {
     const { data } = await db.rpc('player_card', { player: id })
     return data
   }, [])
+  const standings = useCallback(async (mode: 'normal' | 'rune'): Promise<Standing[] | null> => {
+    if (testName) return mode === 'normal' ? [] : [3350, 3012, 2805, 2466, 2040, 1777, 1390, 845, 410, 60].map((points, i) => ({ id: i === 7 ? `test-${testName}` : `test-player${i}`, name: i === 7 ? testName : `Player ${i}`, icon: ['A1', 'B1', 'C7', 'D2'][i % 4], points, matches: 60 - i * 5 }))
+    const { data } = await db.rpc('leaderboard', { ladder: mode })
+    return data
+  }, [])
   const token = useCallback(async () => (testName ? `test:${testName}` : (await db.auth.getSession()).data.session?.access_token ?? null), [])
   return {
-    state, profile, token, card,
+    state, profile, token, card, standings,
     signIn: () => { void db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname, queryParams: { prompt: 'select_account' } } }) },
     signOut: () => { void db.auth.signOut() },
     redeem: async (code, name, icon) => {
@@ -82,7 +90,8 @@ function testCard(id: string): PlayerCard {
     ...EMPTY_CARD, name: id.slice(5), matches: 24, places: [9, 6, 5, 4], hands: 163, wins: 41 + n, selfDraws: 15, dealIns: 19, bestFaan: 10,
     patterns: { concealed: 21, selfDraw: 15, allChows: 12, allPongs: 11, halfFlush: 9, dragon: 8, B6: 7, seatFlower: 6, fullFlush: 3, A7: 3, smallDragons: 1, thirteenOrphans: 1 },
     runes: { A7: 8, B6: 7, C7: 6, D6: 5, A2: 4, C4: 3 },
-    recent: [1, 3, 2, 1, 4].map((place, i) => ({ mode: i % 3 === 2 ? 'normal' : 'rune', length: 'east', place, points: 700 - place * 80, endedAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString() })),
+    ranks: { rune: { points: 845, best: 930, matches: 25 } },
+    recent: [1, 3, 2, 1, 4].map((place, i) => ({ kind: i < 2 ? 'ranked' : 'normal', lp: i < 2 ? [30, -10][i] : null, mode: i % 3 === 2 ? 'normal' : 'rune', length: 'east', place, points: 700 - place * 80, endedAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString() })),
   }
 }
 

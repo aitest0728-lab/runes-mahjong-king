@@ -1,4 +1,4 @@
-import type { Settings } from '@rmk/protocol'
+import type { RoomKind, Settings } from '@rmk/protocol'
 
 /** A player's record, as the database adds it up. */
 export interface PlayerCard {
@@ -16,9 +16,11 @@ export interface PlayerCard {
   /** How many wins included each type of 糊. */
   patterns: Record<string, number>
   runes: Record<string, number>
-  recent: { mode: Settings['mode']; length: Settings['length']; place: number; points: number; endedAt: string }[]
+  /** The ladders they have played on. `best` is the highest they have been. */
+  ranks: Partial<Record<Settings['mode'], { points: number; best: number; matches: number }>>
+  recent: { kind?: RoomKind; /** Only for ranked matches. */ lp?: number | null; mode: Settings['mode']; length: Settings['length']; place: number; points: number; endedAt: string }[]
 }
-export const EMPTY_CARD: PlayerCard = { name: '', icon: 'A1', joined: null, matches: 0, places: [0, 0, 0, 0], hands: 0, wins: 0, selfDraws: 0, dealIns: 0, bestFaan: 0, patterns: {}, runes: {}, recent: [] }
+export const EMPTY_CARD: PlayerCard = { name: '', icon: 'A1', joined: null, matches: 0, places: [0, 0, 0, 0], hands: 0, wins: 0, selfDraws: 0, dealIns: 0, bestFaan: 0, patterns: {}, runes: {}, ranks: {}, recent: [] }
 
 const rate = (part: number, whole: number) => (whole > 0 ? part / whole : null)
 export function summary(c: PlayerCard) {

@@ -1,7 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import type { AuthEnv } from './auth.ts'
 import { DEFAULT_SETTINGS } from './protocol.ts'
-import type { ClientMessage, MatchReport, RoomKind, ServerMessage, Settings } from './protocol.ts'
+import type { ClientMessage, MatchReport, RankMove, RoomKind, ServerMessage, Settings } from './protocol.ts'
 import { newRoom, Room } from './room.ts'
 import type { RoomData, User } from './room.ts'
 
@@ -49,7 +49,7 @@ export class RoomObject extends DurableObject<Env> {
   /** Sets the room up. Returns false if this code is already in use. */
   async open(code: string, kind: RoomKind, settings: Settings, expected = 0): Promise<boolean> {
     if (this.saved) return false
-    this.saved = { room: newRoom(code, kind, settings), expected, startBy: expected > 0 ? Date.now() + 10_000 : 0, unsaved: [] }
+    this.saved = { room: newRoom(code, kind, settings), expected, startBy: expected > 0 ? Date.now() + (kind === 'ranked' ? 20_000 : 10_000) : 0, unsaved: [] }
     this.room = new Room(this.saved.room, clock)
     this.changed()
     return true
@@ -116,7 +116,17 @@ export class RoomObject extends DurableObject<Env> {
     const { saved, room } = this
     if (!saved || !room || saved.startBy === 0 || room.data.status !== 'lobby') return
     const here = room.data.players.filter((p) => p?.connected).length
-    if (here >= saved.expected || (Date.now() >= saved.startBy && here > 0)) { saved.startBy = 0; room.start() }
+    const late = Date.now() >= saved.startBy
+    if (here < saved.expected && late && room.data.kind === 'ranked') return this.cancel()
+    // A normal table waits for at least one person, however late they are.
+    if (here >= saved.expected || (late && here > 0)) { saved.startBy = 0; room.start() }
+  }
+
+  /** A ranked table that somebody never joined. Nothing was played, so nobody loses anything. */
+  private cancel() {
+    this.saved = this.room = null
+    for (const socket of this.ctx.getWebSockets()) try { socket.send(JSON.stringify({ t: 'error', error: 'no-show' } satisfies ServerMessage)); socket.close(4004, 'no-show') } catch { /* closing */ }
+    void this.ctx.storage.deleteAll()
   }
 
   /** Runs whatever is due, telling everyone after each move. */
@@ -127,6 +137,7 @@ export class RoomObject extends DurableObject<Env> {
   }
 
   private changed() {
+    if (!this.room) return
     const report = this.room!.takeReport()
     if (report) { this.saved!.unsaved.push(report); this.ctx.waitUntil(this.saveReports()) }
     void this.ctx.storage.put('saved', this.saved)
@@ -158,17 +169,31 @@ export class RoomObject extends DurableObject<Env> {
     return ++burst.count > BURST
   }
 
+  private showRanks(moves: RankMove[]) {
+    if (!this.room) return
+    this.room.showRanks(moves)
+    this.changed()
+  }
+
   /** Writes finished matches to the database. Kept and tried again if that fails. */
   private async saveReports() {
     const { env, saved } = this
     if (!saved || saved.unsaved.length === 0) return
-    if (!env.SUPABASE_SECRET_KEY) { console.warn('SUPABASE_SECRET_KEY is not set, so results are not saved'); saved.unsaved = []; return }
+    if (!env.SUPABASE_SECRET_KEY) {
+      console.warn('SUPABASE_SECRET_KEY is not set, so results are not saved')
+      saved.unsaved = []
+      // Made-up numbers, so that the result page can be tried on this computer.
+      if (env.TEST_LOGIN === '1' && this.room?.data.kind === 'ranked') this.showRanks([0, 1, 2, 3].map((seat) => ({ seat, before: 385, after: 385 + [30, 12, -10, -25][seat] })))
+      return
+    }
     for (const report of [...saved.unsaved]) {
       const reply = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/record_match`, {
         method: 'POST', headers: { apikey: env.SUPABASE_SECRET_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ report }),
       }).catch(() => null)
       if (!reply?.ok) { console.error('Could not save a match', reply?.status); return }
       saved.unsaved = saved.unsaved.filter((r) => r !== report)
+      const moves = await reply.json<RankMove[] | null>().catch(() => null)
+      if (moves && report.kind === 'ranked') this.showRanks(moves)
     }
     await this.ctx.storage.put('saved', saved)
   }
@@ -188,11 +213,12 @@ export class QueueObject extends DurableObject<Env> {
     const user = JSON.parse(decodeURIComponent(request.headers.get('x-user')!)) as User
     const url = new URL(request.url)
     await this.ctx.storage.put('rules', { mode: url.searchParams.get('mode'), length: url.searchParams.get('length') })
+    await this.ctx.storage.put('ranked', url.searchParams.get('kind') === 'ranked')
     for (const old of this.ctx.getWebSockets(user.id)) old.close(4001, 'opened elsewhere')
     this.ctx.acceptWebSocket(server, [user.id])
     if (this.waiting().length >= 4) await this.seat()
     else {
-      if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + FILL_AFTER)
+      if (!(await this.ranked()) && (await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + FILL_AFTER)
       await this.tell()
     }
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': 'rmk' } })
@@ -205,25 +231,29 @@ export class QueueObject extends DurableObject<Env> {
     else await this.tell()
   }
 
+  private async ranked() { return (await this.ctx.storage.get<boolean>('ranked')) ?? false }
   private waiting() { return this.ctx.getWebSockets().filter((s) => s.readyState === WebSocket.OPEN) }
 
   private async tell() {
+    const ranked = await this.ranked()
     const at = (await this.ctx.storage.getAlarm()) ?? Date.now() + FILL_AFTER
     const people = this.waiting()
-    for (const socket of people) socket.send(JSON.stringify({ t: 'waiting', players: people.length, botsIn: Math.max(0, at - Date.now()) } satisfies ServerMessage))
+    for (const socket of people) socket.send(JSON.stringify({ t: 'waiting', players: people.length, botsIn: ranked ? null : Math.max(0, at - Date.now()) } satisfies ServerMessage))
   }
 
   private async seat() {
     await this.ctx.storage.deleteAlarm()
+    const ranked = await this.ranked()
     const people = this.waiting().slice(0, 4)
-    if (people.length === 0) return
+    if (people.length < (ranked ? 4 : 1)) return
     const rules = await this.ctx.storage.get<Pick<Settings, 'mode' | 'length'>>('rules')
     for (;;) {
       const code = newCode()
-      if (!(await this.env.ROOMS.getByName(code).open(code, 'normal', { ...DEFAULT_SETTINGS, ...rules, bots: true }, people.length))) continue
+      if (!(await this.env.ROOMS.getByName(code).open(code, ranked ? 'ranked' : 'normal', { ...DEFAULT_SETTINGS, ...rules, bots: !ranked }, people.length))) continue
       for (const socket of people) { socket.send(JSON.stringify({ t: 'matched', code } satisfies ServerMessage)); socket.close(1000, 'matched') }
       break
     }
-    if (this.waiting().length > 0) await this.ctx.storage.setAlarm(Date.now() + FILL_AFTER)
+    if (ranked) await this.tell()
+    else if (this.waiting().length > 0) await this.ctx.storage.setAlarm(Date.now() + FILL_AFTER)
   }
 }

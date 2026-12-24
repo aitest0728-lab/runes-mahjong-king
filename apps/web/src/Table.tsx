@@ -18,6 +18,9 @@ import { useNames, usePeople } from './names.ts'
 import { MiniProfile } from './Portfolio.tsx'
 import { patternName, pick, tileName, translate, WINDS } from './text.ts'
 import type { Lang, TextKey } from './text.ts'
+import { RankLine } from './RankLogo.tsx'
+import { rankOf, signed } from './ranks.ts'
+import type { RankMove } from '@rmk/protocol'
 import { onTableTap, onTileTap } from './settings.ts'
 import type { Settings } from './settings.ts'
 import { playSound, soundsFor, speakCall } from './sounds.ts'
@@ -32,9 +35,9 @@ type RuneEvent = Extract<GameEvent, { type: 'rune' }>
 /** Choosing tiles for a rune: how many, and what to do with them. */
 interface Choosing { hint: TextKey; count: number; forced?: boolean; done: (tiles: TileId[]) => Action }
 
-interface Props { game: Game; settings: Settings; /** A window such as settings is open over the table. */ covered: boolean; onSettings: () => void; lang: Lang; onAgain: () => void; onHome: () => void; onRules: () => void; onBook: () => void }
+interface Props { /** Ranked only: how I moved on the ladder, or null until it is known. */ rank?: RankMove | null; game: Game; settings: Settings; /** A window such as settings is open over the table. */ covered: boolean; onSettings: () => void; lang: Lang; onAgain: () => void; onHome: () => void; onRules: () => void; onBook: () => void }
 
-export function Table({ game, settings, covered, onSettings, lang, onAgain, onHome, onRules, onBook }: Props) {
+export function Table({ rank, game, settings, covered, onSettings, lang, onAgain, onHome, onRules, onBook }: Props) {
   const t = translate(lang)
   const names = useNames(lang)
   const people = usePeople()
@@ -365,10 +368,11 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
         {clip && <ClipCard rune={clip.rune as RuneId} clip={RUNE_CLIPS[clip.rune as RuneId]!} volume={settings.clipVolume} title={shoutFor(clip.rune) ?? pick(RUNE_TEXT[clip.rune as RuneId].name, lang)} owner={names[clip.seat]} skip={t('skip')} onDone={() => setClip(null)} />}
         {call && !clip && <div key={`call${call.id}`} className={`call ${SIDES[call.seat]}`}>{t(call.key)}</div>}
         {view.phase.type === 'handOver' && !clip && <HandOver view={view} lang={lang} waiting={game.waiting ?? false} onNext={() => act({ type: 'next' })} />}
-        {view.phase.type === 'matchOver' && <MatchOver view={view} places={view.phase.places} lang={lang} online={game.online} onAgain={onAgain} onHome={onHome} />}
+        {view.phase.type === 'matchOver' && <MatchOver view={view} places={view.phase.places} lang={lang} online={game.online} rank={rank} onAgain={onAgain} onHome={onHome} />}
         {leaving && (
           <div className="overlay inner"><section className="sheet" role="alertdialog" aria-modal="true">
             <h2>{t('leaveAsk')}</h2>
+            {rank !== undefined && view.phase.type !== 'matchOver' && <p className="tagline">{t('leaveRanked')}</p>}
             <div className="row"><button onClick={() => setLeaving(false)} autoFocus>{t('close')}</button><button className="primary" onClick={onHome}>{t('leave')}</button></div>
           </section></div>
         )}
@@ -527,7 +531,16 @@ function HandOver({ view, lang, waiting, onNext }: { view: PlayerView; lang: Lan
   )
 }
 
-function MatchOver({ view, places, lang, online, onAgain, onHome }: { view: PlayerView; places: number[]; lang: Lang; online: boolean; onAgain: () => void; onHome: () => void }) {
+function RankChange({ move, lang }: { move: RankMove; lang: Lang }) {
+  const t = translate(lang)
+  const { before, after } = move
+  const change = after - before
+  const [was, now] = [rankOf(before), rankOf(after)]
+  const news = now.tier > was.tier ? 'promoted' : after > before && now.division !== was.division ? 'movedUp' : after < before && (now.tier !== was.tier || now.division !== was.division) ? 'movedDown' : null
+  return <div className="rank-change"><RankLine points={after} lang={lang} unranked="" size={74} /><div><b className={change < 0 ? 'minus' : 'plus'}>{signed(change)} LP</b>{news && <small>{t(news)}</small>}</div></div>
+}
+
+function MatchOver({ view, places, lang, online, rank, onAgain, onHome }: { rank?: RankMove | null; view: PlayerView; places: number[]; lang: Lang; online: boolean; onAgain: () => void; onHome: () => void }) {
   const t = translate(lang)
   const names = useNames(lang)
   const order = ([0, 1, 2, 3] as Seat[]).sort((a, b) => places[a] - places[b])
@@ -535,7 +548,11 @@ function MatchOver({ view, places, lang, online, onAgain, onHome }: { view: Play
     <div className="overlay inner"><section className="sheet final" role="dialog" aria-modal="true">
       <h2>{t('finalTitle')}</h2>
       <ol>{order.map((seat) => <li key={seat} className={seat === ME ? 'me' : ''}><i>{places[seat]}</i><span>{names[seat]}</span><b>{view.seats[seat].points} {t('points')}</b></li>)}</ol>
-      <div className="row"><button onClick={onHome}>{t('home')}</button><button className="primary" autoFocus onClick={onAgain}>{t(online ? 'backToRoom' : 'again')}</button></div>
+      {rank === null && <p className="tagline">{t('countingLp')}</p>}
+      {rank && <RankChange move={rank} lang={lang} />}
+      {rank === undefined
+        ? <div className="row"><button onClick={onHome}>{t('home')}</button><button className="primary" autoFocus onClick={onAgain}>{t(online ? 'backToRoom' : 'again')}</button></div>
+        : <div className="row"><button className="primary" autoFocus onClick={onHome}>{t('home')}</button></div>}
     </section></div>
   )
 }

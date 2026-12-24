@@ -22,7 +22,7 @@ export const CHAT_COUNT = 32
 /** Milliseconds between two lines from one player. */
 export const CHAT_WAIT = 3_000
 
-export type RoomKind = 'friends' | 'normal'
+export type RoomKind = 'friends' | 'normal' | 'ranked'
 
 /** From a player to the room. */
 export type ClientMessage =
@@ -40,6 +40,8 @@ export type ClientMessage =
   | { t: 'say'; line: number }
 
 export type RoomError = 'full' | 'started' | 'host-only' | 'need-four' | 'stale' | 'illegal' | 'bad-message' | 'not-in-room'
+  /** Ranked: somebody never sat down, so the table was cancelled. */
+  | 'no-show'
 
 export interface SeatInfo { /** For looking up their profile. Null for bots. */ id: string | null; name: string; icon: string; bot: boolean; connected: boolean; ready: boolean }
 export interface RoomInfo {
@@ -50,7 +52,10 @@ export interface RoomInfo {
   host: number
   you: number
   seats: (SeatInfo | null)[]
+  /** After a ranked match: where each seat stood on the ladder, before and after. */
+  ranked: RankMove[] | null
 }
+export interface RankMove { seat: number; before: number; after: number }
 export interface GameInfo { seq: number; view: PlayerView; events: GameEvent[]; /** Milliseconds I have left, or null when I have nothing to do. */ left: number | null; /** How much of that is spare time, used only after the turn's own time. */ spare: number }
 
 /** From the room to a player. Everything they may know, and nothing else. */
@@ -61,7 +66,7 @@ export type ServerMessage =
   | { t: 'said'; seat: number; line: number }
   /** From the queue: a table is ready. */
   | { t: 'matched'; code: string }
-  | { t: 'waiting'; players: number; botsIn: number }
+  | { t: 'waiting'; players: number; /** Null in ranked, where bots never fill in. */ botsIn: number | null }
 
 export interface MatchReport {
   code: string
@@ -70,7 +75,7 @@ export interface MatchReport {
   length: Settings['length']
   startedAt: number
   endedAt: number
-  players: ({ seat: number; userId: string | null; points: number; place: number; runes: RuneId[] } & Tally)[]
+  players: ({ seat: number; userId: string | null; points: number; place: number; runes: RuneId[]; /** A person who was away when the match ended. */ absent: boolean } & Tally)[]
 }
 
 /** What a player did in one match, for their profile. */

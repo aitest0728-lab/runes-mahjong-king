@@ -9,7 +9,7 @@
 
 /* Tiles keep a real tile's 3:4 shape and are as large as the space allows (1.47 is the tile with its thickness). --cols and --rows say how they are laid out. */
 .tiles { --cols: 2; --rows: 2; --gap: 18px; --w: min(calc((100cqw - 40px - (var(--cols) - 1) * var(--gap)) / var(--cols)), calc((100cqh - 28px - (var(--rows) - 1) * var(--gap)) / var(--rows) / 1.47), 210px); display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--gap) + var(--w) * .12) var(--gap); margin-bottom: calc(var(--w) * .12); width: calc(var(--cols) * var(--w) + (var(--cols) - 1) * var(--gap) + 1px); }
-.tiles.count-5 { --rows: 3; }
+.tiles.count-5, .tiles.count-6 { --rows: 3; }
 .big-tile { position: relative; width: var(--w); height: calc(var(--w) * 1.333); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--w) * .07); padding: calc(var(--w) * .06); border-radius: calc(var(--w) * .12); color: #1d2b57; background: linear-gradient(160deg, #fffdf5, var(--paper) 60%, #eadfc2); box-shadow: inset 0 0 0 2px #fff9, 0 calc(var(--w) * .055) 0 #eadfc2, 0 calc(var(--w) * .115) 0 #1c9a68, 0 calc(var(--w) * .17) calc(var(--w) * .15) #0008; transition: transform .14s, box-shadow .14s; animation: tile-in .32s calc(var(--i) * 45ms) backwards; }
 .big-tile svg { width: 66%; aspect-ratio: 1; flex: none; } .big-tile b { font-size: clamp(13px, calc(var(--w) * .125), 23px); line-height: 1.15; font-weight: 800; text-align: center; }
 .big-tile:active { transform: translateY(calc(var(--w) * .06)); box-shadow: inset 0 0 0 2px #fff9, 0 calc(var(--w) * .02) 0 #eadfc2, 0 calc(var(--w) * .05) 0 #1c9a68, 0 calc(var(--w) * .07) calc(var(--w) * .06) #0009; }
@@ -30,11 +30,11 @@
 @media (orientation: landscape) and (max-height: 520px) {
   .lobby-table { grid-template-rows: auto 1fr; } .lobby-table > header { padding: 4px 16px; } .lobby-table h1 img { width: 36px; height: 36px; } .lobby-table h1 br { display: none; }
   .lobby-tabs { position: absolute; left: 50%; top: 0; translate: -50%; width: 210px; background: none; border: 0; }
-  .tiles { --cols: 4; --rows: 1; } .tiles.count-5 { --cols: 5; --rows: 1; }
+  .tiles { --cols: 4; --rows: 1; --gap: 12px; } .tiles.count-5 { --cols: 5; --rows: 1; } .tiles.count-6 { --cols: 6; --rows: 1; }
   .pop-out { padding: 14px 20px; } .pop-out:not(.wide) { width: min(560px, 100%); } .pop-out .tagline { margin: 2px 0 8px; } .pop-out .lengths { margin-bottom: 7px; } .pop-out .lengths button { padding: 5px; } .pop-out .start { padding: 7px; font-size: 20px; }
 }
 /* A computer shows both pages at once. */
 @media (min-width: 900px) and (min-height: 521px) {
   .lobby-table { grid-template-rows: auto 1fr; } .lobby-tabs { display: none; } .lobby-pages { flex-direction: column; overflow: hidden; } .lobby-page { flex: 1.25 1 0; } .lobby-page + .lobby-page { flex-grow: 1; }
-  .tiles { --cols: 4; --rows: 1; --gap: 26px; } .tiles.count-5 { --cols: 5; --rows: 1; }
+  .tiles { --cols: 4; --rows: 1; --gap: 26px; } .tiles.count-5 { --cols: 5; --rows: 1; } .tiles.count-6 { --cols: 6; --rows: 1; }
 }

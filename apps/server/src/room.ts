@@ -1,7 +1,7 @@
 import { apply, chooseAction, timeoutAction, createMatch, legalActions, SEATS, viewFor } from '@rmk/engine'
 import type { Action, GameEvent, HandResult, MatchState, Seat, SeatAction } from '@rmk/engine'
 import { ANSWER_LIMITS, CHAT_COUNT, CHAT_WAIT, newTally, SPARE_TIME, validSettings } from './protocol.ts'
-import type { ClientMessage, MatchReport, RoomError, RoomKind, ServerMessage, Settings, Tally } from './protocol.ts'
+import type { ClientMessage, MatchReport, RankMove, RoomError, RoomKind, ServerMessage, Settings, Tally } from './protocol.ts'
 
 export interface User { id: string; name: string; icon: string }
 interface Player extends User { bot: boolean; connected: boolean; offlineSince: number }
@@ -29,6 +29,7 @@ export interface RoomData {
   report: MatchReport | null
   /** What each seat has done so far this match. */
   tallies: Tally[]
+  ranked: RankMove[] | null
 }
 
 export interface Clock { now: () => number; random: () => number; seed: () => number[] }
@@ -40,7 +41,7 @@ const BOTS: [name: string, icon: string][] = [['阿檸', 'A2'], ['奶茶仔', 'B
 
 export const newRoom = (code: string, kind: RoomKind, settings: Settings): RoomData => ({
   code, kind, settings, status: 'lobby', hostId: null, players: [null, null, null, null], match: null, startedAt: 0, seq: 0, events: [], changedAt: 0,
-  decisions: SEATS.map(() => ({ key: '', since: 0, extra: 0 })), reserve: SEATS.map(() => SPARE_TIME), ready: [false, false, false, false], jitter: 0, report: null, tallies: SEATS.map(newTally),
+  decisions: SEATS.map(() => ({ key: '', since: 0, extra: 0 })), reserve: SEATS.map(() => SPARE_TIME), ready: [false, false, false, false], jitter: 0, report: null, tallies: SEATS.map(newTally), ranked: null,
 })
 
 /** The rules of a room. It has no network or storage code: the Durable Object around it does that. */
@@ -97,6 +98,8 @@ export class Room {
     if (typeof message !== 'object' || message === null) return 'bad-message'
     const { data } = this
     const isHost = this.host() === seat
+    // Ranked tables have fixed rules, start by themselves and play one match.
+    if (data.kind === 'ranked' && ['settings', 'start', 'again'].includes(message.t)) return 'bad-message'
     switch (message.t) {
       case 'settings':
         if (!isHost) return 'host-only'
@@ -304,9 +307,12 @@ export class Room {
     data.status = 'done'
     data.report = {
       code: data.code, kind: data.kind, mode: data.settings.mode, length: data.settings.length, startedAt: data.startedAt, endedAt: this.clock.now(),
-      players: data.players.map((p, seat) => ({ seat, userId: p!.bot ? null : p!.id, points: data.match!.seats[seat].points, place: places[seat], runes: data.match!.seats[seat].runes, ...data.tallies[seat] })),
+      players: data.players.map((p, seat) => ({ seat, userId: p!.bot ? null : p!.id, points: data.match!.seats[seat].points, place: places[seat], runes: data.match!.seats[seat].runes, absent: !p!.bot && !p!.connected, ...data.tallies[seat] })),
     }
   }
+
+  /** Tells everyone how the match moved them on the ladder. */
+  showRanks(moves: RankMove[]) { this.data.ranked = moves }
 
   /** The finished match, once, for saving. */
   takeReport(): MatchReport | null {
@@ -328,6 +334,7 @@ export class Room {
       room: {
         code: data.code, kind: data.kind, settings: data.settings, status: data.status, host: this.host(), you,
         seats: data.players.map((p, i) => p && { id: p.bot ? null : p.id, name: p.name, icon: p.icon, bot: p.bot, connected: p.connected, ready: data.ready[i] }),
+        ranked: data.ranked ?? null,
       },
       game: data.match && {
         seq: data.seq, view: viewFor(data.match, seat), events: data.events,

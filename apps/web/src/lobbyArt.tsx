@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export type LobbyTile = 'quick' | 'room' | 'join' | 'practice' | 'stats' | 'book' | 'faan' | 'settings' | 'invite'
+export type LobbyTile = 'ranked' | 'board' | 'quick' | 'room' | 'join' | 'practice' | 'stats' | 'book' | 'faan' | 'settings' | 'invite'
 
 const RED = '#c8202f', GREEN = '#0c7a4b', BLUE = '#2451b5', INK = '#1d2b57', GOLD = '#f0a41c', PAPER = '#fffdf5'
 const line = { stroke: INK, strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
@@ -8,6 +8,8 @@ const head = (x: number, y: number, colour: string) => <circle cx={x} cy={y} r="
 
 /** Drawn in the red, green and blue of real mahjong tiles. */
 export const LOBBY_ART: Record<LobbyTile, ReactNode> = {
+  ranked: <><path d="M12 6h40v22c0 16-9 25-20 30C21 53 12 44 12 28Z" fill={BLUE} {...line} /><path d="M18 12h28v16c0 11-6 18-14 22-8-4-14-11-14-22Z" fill={PAPER} {...line} /><path d="M23 33l-3-14 7 5 5-8 5 8 7-5-3 14Z" fill={GOLD} {...line} /><path d="M24 39h16" {...line} strokeWidth="4" /></>,
+  board: <><path d="M4 34h18v24H4Z" fill={GREEN} {...line} /><path d="M22 18h20v40H22Z" fill={RED} {...line} /><path d="M42 40h18v18H42Z" fill={BLUE} {...line} /><path d="M32 24v12M28 28l4-4" fill="none" stroke={PAPER} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /><path d="m32 3 1.800 3.700 4.100.6-3 2.900.7 4L32 12.300l-3.600 1.900.7-4-3-2.900 4.100-.6Z" fill={GOLD} {...line} strokeWidth="1.500" /></>,
   quick: <path d="M37 4 13 36h15l-5 24 28-35H34Z" fill={RED} {...line} />,
   room: <><rect x="17" y="17" width="30" height="30" rx="6" fill={GREEN} {...line} />{head(32, 10, RED)}{head(54, 32, BLUE)}{head(32, 54, GOLD)}{head(10, 32, PAPER)}<rect x="27" y="25" width="10" height="14" rx="2" fill={PAPER} {...line} /></>,
   join: <><circle cx="21" cy="24" r="14" fill={GOLD} {...line} /><circle cx="21" cy="24" r="5" fill={PAPER} {...line} /><path d="m31 34 24 24M46 49l7-7M39 42l6-6" fill="none" {...line} strokeWidth="5" /></>,

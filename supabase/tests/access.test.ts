@@ -1,23 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeEach, describe, expect, test } from 'vitest'
+import { SUPABASE } from './fake.ts'
 
 const folder = new URL('../migrations/', import.meta.url)
 const AMY = '00000000-0000-0000-0000-00000000000a', BEN = '00000000-0000-0000-0000-00000000000b', EVE = '00000000-0000-0000-0000-00000000000e'
-
-/** The parts of a Supabase project that the migration relies on. */
-const SUPABASE = `
-  create role anon; create role authenticated; create role service_role bypassrls;
-  create schema auth; create schema storage;
-  create table auth.users (id uuid primary key);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.sub', true), '')::uuid $$;
-  create table storage.buckets (id text primary key, name text, public boolean);
-  create table storage.objects (id uuid default gen_random_uuid(), bucket_id text, name text);
-  alter table storage.objects enable row level security;
-  grant usage on schema auth, storage, public to anon, authenticated, service_role;
-  grant select, insert, update, delete on storage.objects to authenticated, service_role;
-  alter default privileges revoke execute on functions from public;
-  insert into auth.users values ('${AMY}'), ('${BEN}'), ('${EVE}');`
 
 let db: PGlite
 type Row = Record<string, unknown>
@@ -34,6 +21,7 @@ const invite = async () => (await as(AMY, 'select create_invite() as code'))[0].
 beforeEach(async () => {
   db = new PGlite()
   await db.exec(SUPABASE)
+  await db.exec(`insert into auth.users values ('${AMY}'), ('${BEN}'), ('${EVE}')`)
   for (const file of readdirSync(folder).sort()) await db.exec(readFileSync(new URL(file, folder), 'utf8'))
   await join(AMY, await firstCode(), '阿明')
 })
@@ -157,6 +145,6 @@ describe('match results', () => {
 
 test('every table is locked down', async () => {
   const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(`select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`)
-  expect(rows.map((r) => r.relname).sort()).toEqual(['invites', 'match_players', 'matches', 'profiles'])
+  expect(rows.map((r) => r.relname).sort()).toEqual(['invites', 'match_players', 'matches', 'profiles', 'ranks'])
   expect(rows.every((r) => r.relrowsecurity)).toBe(true)
 })

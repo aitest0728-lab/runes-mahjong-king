@@ -8,7 +8,7 @@ const state = (seq: number, over: { you?: number; left?: number | null; ready?: 
   const { you = 2, left = 9000, ready = false } = over
   return {
     t: 'state',
-    room: { code: 'ABC234', kind: 'friends', settings: {} as never, status: 'playing', host: 0, you, seats: ['Amy', 'Ben', 'Cat', 'Dan'].map((name, i) => ({ id: i === 3 ? null : name, name, icon: 'A1', bot: i === 3, connected: i !== 1, ready: i === you && ready })) },
+    room: { code: 'ABC234', kind: 'friends', settings: {} as never, status: 'playing', host: 0, you, ranked: null, seats: ['Amy', 'Ben', 'Cat', 'Dan'].map((name, i) => ({ id: i === 3 ? null : name, name, icon: 'A1', bot: i === 3, connected: i !== 1, ready: i === you && ready })) },
     game: { seq, view: viewFor(match, you as 2), spare: 5000, events: [{ type: 'discard', seat: 0, tile: 5 }], left },
   }
 }

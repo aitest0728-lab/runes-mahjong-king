@@ -51,7 +51,8 @@ export default {
       const code = url.pathname.match(/^\/rooms\/(\w+)$/)?.[1]
       if (code && CODE.test(code)) return env.ROOMS.getByName(code).fetch(forward)
       const mode = url.searchParams.get('mode'), length = url.searchParams.get('length')
-      if (url.pathname === '/queue' && ['normal', 'rune'].includes(mode!) && ['east', 'half'].includes(length!)) return env.QUEUES.getByName(`${mode}-${length}`).fetch(forward)
+      if (url.pathname === '/queue' && url.searchParams.get('kind') === 'ranked' && ['normal', 'rune'].includes(mode!) && length === 'east') return env.QUEUES.getByName(`ranked-${mode}`).fetch(forward)
+      if (url.pathname === '/queue' && !url.searchParams.has('kind') && ['normal', 'rune'].includes(mode!) && ['east', 'half'].includes(length!)) return env.QUEUES.getByName(`${mode}-${length}`).fetch(forward)
     }
     return json({ error: 'not-found' }, 404)
   },

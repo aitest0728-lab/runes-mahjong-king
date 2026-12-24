@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { RuneId } from '@rmk/engine'
 import { PlayerIcon } from './icons.tsx'
+import { RankLine } from './RankLogo.tsx'
+import { signed } from './ranks.ts'
 import { RuneTile } from './Runes.tsx'
 import { RUNE_TEXT } from './runeText.ts'
 import { percent, summary, top } from './stats.ts'
@@ -35,9 +37,15 @@ function Bars({ rows, label }: { rows: { key: string; name: ReactNode; value: nu
   )
 }
 
-function RankBadge({ lang }: { lang: Lang }) {
+/** Both ladders, or only the better one where there is little room. */
+function Ranks({ card, lang, short = false }: { card: PlayerCard; lang: Lang; short?: boolean }) {
   const t = translate(lang)
-  return <span className="rank-badge"><i aria-hidden="true">?</i>{t('unranked')}</span>
+  const { rune, normal } = card.ranks ?? {}
+  if (short) {
+    const best = Math.max(rune?.points ?? -1, normal?.points ?? -1)
+    return <RankLine points={best < 0 ? null : best} lang={lang} unranked={t('unranked')} size={38} />
+  }
+  return <div className="ranks"><RankLine points={rune?.points ?? null} lang={lang} label={t('runeMode')} unranked={t('unranked')} size={62} /><RankLine points={normal?.points ?? null} lang={lang} label={t('classic')} unranked={t('unranked')} size={62} /></div>
 }
 
 const PLACES: TextKey[] = ['first', 'second', 'third', 'fourth']
@@ -54,7 +62,8 @@ export function Portfolio({ id, find, lang, own, onEdit, onClose }: { id: string
   const runes = top(card.runes, 5)
   return (
     <div className="portfolio">
-      <header><PlayerIcon id={card.icon} big /><div><h2>{card.name}</h2><RankBadge lang={lang} /></div></header>
+      <header><PlayerIcon id={card.icon} big /><h2>{card.name}</h2></header>
+      <Ranks card={card} lang={lang} />
       <div className="stats">
         <Stat label={t('winRate')} value={percent(s.winRate)} note={t('ofHands').replace('{a}', String(card.wins)).replace('{b}', String(card.hands))} />
         <Stat label={t('firstRate')} value={percent(s.firstRate)} note={t('ofMatches').replace('{a}', String(card.places[0])).replace('{b}', String(card.matches))} />
@@ -71,7 +80,7 @@ export function Portfolio({ id, find, lang, own, onEdit, onClose }: { id: string
           {patterns.length > 0 ? <Bars label={t('winTypes')} rows={patterns.map(([p, n]) => ({ key: p, name: patternName(p as never, lang), value: n, text: t('times').replace('{n}', String(n)) }))} /> : <p className="tagline">{t('noWins')}</p>}
           {runes.length > 0 && <><h3>{t('favouriteRunes')}</h3><Bars label={t('favouriteRunes')} rows={runes.map(([r, n]) => ({ key: r, name: <><RuneTile id={r as RuneId} size="mini" /> {pick(RUNE_TEXT[r as RuneId].name, lang)}</>, value: n, text: t('times').replace('{n}', String(n)) }))} /></>}
           <h3>{t('recentMatches')}</h3>
-          <ul className="recent">{card.recent.map((r) => <li key={r.endedAt}><b className={r.place === 1 ? 'won' : ''}>{t(PLACES[r.place - 1])}</b><span>{t(r.mode === 'rune' ? 'runeMode' : 'classic')} · {t(r.length)}</span><span>{r.points} {t('points')}</span><time dateTime={r.endedAt}>{new Date(r.endedAt).toLocaleDateString(lang === 'zh' ? 'zh-HK' : 'en-GB', { month: 'short', day: 'numeric' })}</time></li>)}</ul>
+          <ul className="recent">{card.recent.map((r) => <li key={r.endedAt}><b className={r.place === 1 ? 'won' : ''}>{t(PLACES[r.place - 1])}</b><span>{t(r.mode === 'rune' ? 'runeMode' : 'classic')} · {t(r.kind === 'ranked' ? 'ranked' : r.length)}</span><span>{typeof r.lp === 'number' ? <b className={r.lp < 0 ? 'minus' : 'plus'}>{signed(r.lp)} LP</b> : <>{r.points} {t('points')}</>}</span><time dateTime={r.endedAt}>{new Date(r.endedAt).toLocaleDateString(lang === 'zh' ? 'zh-HK' : 'en-GB', { month: 'short', day: 'numeric' })}</time></li>)}</ul>
         </>
       )}
       {close}
@@ -85,7 +94,7 @@ export function MiniProfile({ id, name, icon, find, muted = false, onMute, lang,
   return (
     <div className="popover mini-profile" role="dialog" aria-label={name}>
       <button className="x" aria-label={t('close')} onClick={onClose}>×</button>
-      <div className="head"><PlayerIcon id={icon} big /><div><strong>{name}</strong>{id ? <RankBadge lang={lang} /> : <small>{t('botSeat')}</small>}</div></div>
+      <div className="head"><PlayerIcon id={icon} big /><div><strong>{name}</strong>{!id && <small>{t('botSeat')}</small>}</div></div>
       {id && onMute && <button className="mute" aria-pressed={muted} onClick={() => onMute(id, !muted)}>{t(muted ? 'unmute' : 'mute')}</button>}
       {id ? <MiniStats id={id} find={find} lang={lang} /> : <p>{t('botProfile')}</p>}
     </div>
@@ -101,6 +110,7 @@ function MiniStats({ id, find, lang }: { id: string; find: FindCard; lang: Lang 
   const best = top(card.patterns, 3)
   return (
     <>
+      <Ranks card={card} lang={lang} short />
       <div className="stats three">
         <Stat label={t('winRate')} value={percent(s.winRate)} />
         <Stat label={t('firstRate')} value={percent(s.firstRate)} />

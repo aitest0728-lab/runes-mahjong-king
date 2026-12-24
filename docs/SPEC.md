@@ -273,24 +273,29 @@ The window closes early when everyone who can act has answered. Online, a window
 
 ## 5. Ranked
 
-| Tier | Divisions | Logo idea (original art) |
+| Tier | Divisions | Logo (original art, a mahjong tile of its own material) |
 |---|---|---|
-| 鐵 | IV–I | Chipped iron tile |
-| 銅 | IV–I | Bronze 一筒 coin |
-| 銀 | IV–I | Silver 索 bamboo |
-| 金 | IV–I | Gold 萬 seal |
-| 白金 | IV–I | Platinum 白 frame |
-| 翡翠 | IV–I | Jade 發 |
-| 鑽石 | IV–I | Cut-gem dice |
-| 大師 | LP only | 紅中 with a crown |
-| 宗師 | LP only, 200+ | Four winds wheel |
-| 菁英 | LP only, 500+ | Glowing 十三么 fan |
+| 鐵 | IV–I | Cracked iron |
+| 銅 | IV–I | Bronze with a coin |
+| 銀 | IV–I | Silver with bamboo sticks |
+| 金 | IV–I | Gold with an ingot |
+| 白金 | IV–I | Pale frame with a star |
+| 翡翠 | IV–I | Jade with a leaf |
+| 鑽石 | IV–I | Cut gem |
+| 大師 | LP only | Red with a crown and star |
+| 宗師 | LP only, 200+ | Purple compass of the four winds |
+| 菁英 | LP only, 500+ | A glowing fan of tiles under a crown |
 
 - Normal and Rune have separate ladders. New players start at 鐵 IV, 0 LP.
 - 100 LP moves up a division and carries over the extra. No promotion series.
 - Losing LP at 0 drops a division to 75 LP. 鐵 IV is the floor.
 - After entering a new tier, a player cannot drop out of it for 3 matches.
 - LP by place is +30 / +12 / −10 / −25, adjusted by up to ±8 for opponent strength (hidden MMR).
+- A loss first stops at 0 LP. Only a loss that starts at 0 LP costs a division.
+- Hidden strength starts at 1000. Every 25 points between a player and the average of the other three moves their LP by 1.
+- LP is worked out inside the database, in the same step that saves the match, so it cannot be faked or counted twice.
+- The table starts when four real players are seated. If someone has not sat down within 20 seconds, it is cancelled and nobody loses LP.
+- The leaderboard shows the best 50 members on each ladder.
 - 宗師 and 菁英 use LP thresholds rather than League's limited seats, which suit large player bases. **[default]**
 
 ---
@@ -298,9 +303,9 @@ The window closes early when everyone who can act has answered. Online, a window
 ## 6. Accounts, builds and stats
 
 - **Sign-up:** Google login plus a single-use invite code created by the owner. Without a valid invite, an account can see only the invite page.
-- **Portfolio:** display name (2–12 characters), icon, rank, win rate (hands won ÷ hands played), 1st-place rate, 自摸 rate, 出銃 rate, average place, best hand, how many times each type of 糊 was won, favourite runes and the last 10 matches. Practice games do not count. Rank shows as "unranked" until ranked play arrives in stage 4.
+- **Portfolio:** display name (2–12 characters), icon, rank, win rate (hands won ÷ hands played), 1st-place rate, 自摸 rate, 出銃 rate, average place, best hand, how many times each type of 糊 was won, favourite runes and the last 10 matches. Practice games do not count. Rank shows as "unranked" on a ladder until the first ranked match.
 - **Mini profile:** at an online table, tapping a player's icon shows a short card: rank, win rate, 1st-place rate, matches and three most frequent types of 糊.
-- **Icons:** 24 original icons: tiles, animals, 點心 and neon signs. 7 unlock by rank. No photo uploads.
+- **Icons:** 24 original icons: tiles, animals, 點心 and neon signs. 7 unlock by rank (not built yet). No photo uploads.
 - **Saved builds:** up to 5 named builds, each with one A, B, C and D rune, showing the synergy they make.
 - **Rune stats:** pick rate (picked ÷ offered), match win rate, average place, and most popular pairs and full sets. Filter by room, length and date. Below 20 picks, a "small sample" label shows.
 - **Rune ideas:** players submit a name, type and description, and others vote once each. Ideas are not playable. The owner can hide them.

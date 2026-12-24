@@ -84,7 +84,7 @@ export function useRoom(code: string, token: GetToken) {
         if (message.t === 'state') { tries = 0; setLink('open'); setFollowing((now) => follow(now, message, Date.now())) }
         else if (message.t === 'said') { if (CHAT_LINES[message.line]) setHeard((now) => hear(now, message, mine.current, Date.now())) }
         // These end the visit; other errors are followed by a fresh state.
-        else if (message.t === 'error' && ['full', 'started', 'not-in-room'].includes(message.error)) { over = true; setLink(message.error) }
+        else if (message.t === 'error' && ['full', 'started', 'not-in-room', 'no-show'].includes(message.error)) { over = true; setLink(message.error) }
       }
       ws.onclose = ({ code: why }) => {
         window.clearInterval(beat)
@@ -121,25 +121,25 @@ export function useRoom(code: string, token: GetToken) {
 }
 
 /** Waits in the queue for a Normal table. */
-export function useQueue(rules: { mode: string; length: string } | null, token: GetToken, onMatched: (code: string) => void) {
-  const [waiting, setWaiting] = useState<{ players: number; until: number } | null>(null)
+export function useQueue(rules: { mode: string; length: string; ranked: boolean } | null, token: GetToken, onMatched: (code: string) => void) {
+  const [waiting, setWaiting] = useState<{ players: number; until: number | null } | null>(null)
   const matched = useRef(onMatched)
   matched.current = onMatched
-  const mode = rules?.mode, length = rules?.length
+  const mode = rules?.mode, length = rules?.length, ranked = rules?.ranked ?? false
   useEffect(() => {
     if (!mode || !length) { setWaiting(null); return }
     let over = false
     let ws: WebSocket | null = null
     void token().then((login) => {
       if (over || !login) return
-      ws = openSocket(`/queue?mode=${mode}&length=${length}`, login)
+      ws = openSocket(`/queue?mode=${mode}&length=${length}${ranked ? '&kind=ranked' : ''}`, login)
       ws.onmessage = ({ data }) => {
         const message = JSON.parse(data) as ServerMessage
-        if (message.t === 'waiting') setWaiting({ players: message.players, until: Date.now() + message.botsIn })
+        if (message.t === 'waiting') setWaiting({ players: message.players, until: message.botsIn === null ? null : Date.now() + message.botsIn })
         if (message.t === 'matched') { over = true; matched.current(message.code) }
       }
     })
     return () => { over = true; ws?.close(1000) }
-  }, [mode, length, token])
+  }, [mode, length, ranked, token])
   return waiting
 }
