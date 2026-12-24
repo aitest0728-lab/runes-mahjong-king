@@ -1,7 +1,10 @@
 import type { Clip } from './clips.ts'
 
+interface Part { videoId: string; startSeconds: number; endSeconds: number }
 export interface YouTubePlayer {
-  loadVideoById(what: { videoId: string; startSeconds: number; endSeconds: number }): void
+  loadVideoById(what: Part): void
+  cueVideoById(what: Part): void
+  unMute(): void
   pauseVideo(): void
   setVolume(volume: number): void
   getCurrentTime(): number
@@ -28,8 +31,9 @@ export class YouTubeScreen {
   private live: YouTubePlayer | null = null
   private wanted: { clip: Clip; from: number } | null = null
   private playing = false
+  private volume = 100
 
-  constructor(private make: (events: YouTubeEvents) => Promise<YouTubePlayer>) {}
+  constructor(private make: (events: YouTubeEvents) => Promise<YouTubePlayer>, private muted = false) {}
 
   /** Loads the player ahead of time, so that the first song starts quickly. */
   prepare() {
@@ -38,8 +42,8 @@ export class YouTubeScreen {
     const start = () => { if (isReady && this.live) { this.ready = true; if (this.wanted) this.load() } }
     this.player = this.make({
       ready: () => { isReady = true; start() },
-      state: (state) => { if (state === PLAYING && this.wanted) { this.playing = this.unlocked = true; this.blocked = false } },
-      blocked: () => { if (!this.playing) this.blocked = true },
+      state: (state) => { if (state === PLAYING && this.wanted) { this.playing = true; this.blocked = false; this.unlocked ||= this.volume > 0; if (!this.muted) this.live?.unMute() } },
+      blocked: () => this.askForTap(),
       failed: () => { this.failed = true },
     })
     this.player.then((player) => { this.live = player; start() }, () => { this.failed = true; this.player = null })
@@ -51,15 +55,25 @@ export class YouTubeScreen {
     if (this.ready) this.load()
   }
   private load() {
+    this.live!.setVolume(this.volume)
+    this.live!.loadVideoById(this.part())
+  }
+  private part(): Part {
     const { clip, from } = this.wanted!
-    this.live!.loadVideoById({ videoId: clip.video, startSeconds: from, endSeconds: Math.ceil(clip.start + clip.seconds) + 1 })
+    return { videoId: clip.video, startSeconds: from, endSeconds: Math.ceil(clip.start + clip.seconds) + 1 }
+  }
+  /** A blocked player turns black and ignores taps, so this brings back the picture with its play button. */
+  askForTap() {
+    if (this.playing || this.blocked || !this.wanted || !this.ready) return
+    this.blocked = true
+    this.live!.cueVideoById(this.part())
   }
   stop() {
     this.wanted = null
     this.playing = this.blocked = false
     if (this.ready) this.live!.pauseVideo()
   }
-  setVolume(volume: number) { if (this.ready) this.live!.setVolume(volume) }
+  setVolume(volume: number) { this.volume = volume; if (this.ready) this.live!.setVolume(volume) }
   /** Where the video is, in seconds, or null until it really plays. */
   position(): number | null { return this.playing ? this.live!.getCurrentTime() : null }
   destroy() { this.wanted = null; void this.player?.then((p) => p.destroy(), () => {}) }
@@ -94,7 +108,7 @@ export function screenIn(box: HTMLElement, muted: boolean): YouTubeScreen {
       playerVars: { autoplay: 1, controls: 0, playsinline: 1, rel: 0, origin: location.origin, ...(muted && { mute: 1 }) },
       events: { onReady: events.ready, onStateChange: (e: { data: number }) => events.state(e.data), onAutoplayBlocked: events.blocked, onError: events.failed },
     })
-  })
+  }, muted)
 }
 
 let shared: { box: HTMLElement; screen: YouTubeScreen } | null = null

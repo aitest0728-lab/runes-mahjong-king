@@ -60,10 +60,12 @@ export const fadedVolume = (clip: Clip, position: number, volume: number): numbe
 const START_LIMIT = 5
 /** Longer when a phone wants a tap first. */
 const TAP_LIMIT = 12
+/** Songs play beside the game, so a slow phone may take this long to load one. */
+const PATIENT_LIMIT = 20
 const STALL_LIMIT = 9
 
 /** `waited` is seconds since the card opened, `position` where the video is, or null before it plays. */
-export function clipIsOver(clip: Clip, { waited, position, blocked = false }: { waited: number; position: number | null; blocked?: boolean }): boolean {
-  if (position === null) return waited > (blocked ? TAP_LIMIT : START_LIMIT)
-  return position >= clip.start + clip.seconds || waited > clip.seconds + STALL_LIMIT
+export function clipIsOver(clip: Clip, { waited, position, blocked = false, patient = false }: { waited: number; position: number | null; blocked?: boolean; patient?: boolean }): boolean {
+  if (position === null) return waited > (patient ? PATIENT_LIMIT : blocked ? TAP_LIMIT : START_LIMIT)
+  return position >= clip.start + clip.seconds || waited > clip.seconds + STALL_LIMIT + (patient ? PATIENT_LIMIT : 0)
 }

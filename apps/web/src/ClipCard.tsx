@@ -15,7 +15,9 @@ import { placeShared, screenIn, sharedScreen } from './youtube.ts'
 interface PlayerProps { clip: Clip; volume: number; fade?: boolean; paused?: boolean; onStart?: (position: number) => void; onDone: () => void }
 
 /** Seconds to wait for the player itself before giving up. */
-const LOAD_LIMIT = 12
+const LOAD_LIMIT = 20
+/** YouTube reports a block at once. If nothing has happened after this many seconds, offer the play button anyway. */
+const SILENT_BLOCK = 10
 
 /** The stand-in for a missing file: plays the moment in YouTube's player and reports when it starts (with its position in seconds) and when it is over. */
 function ClipPlayer({ clip, volume, fade = false, paused = false, onStart, onDone }: PlayerProps) {
@@ -60,10 +62,9 @@ function ClipPlayer({ clip, volume, fade = false, paused = false, onStart, onDon
       if (now !== null && !started) { started = true; calls.current.onStart?.(now) }
       const wanted = fade && now !== null ? fadedVolume(clip, now, calls.current.volume) : calls.current.volume
       if (screen.ready && wanted !== loudness) { loudness = wanted; screen.setVolume(wanted) }
-      // Some browsers never say that they blocked it.
-      const stuck = screen.blocked || (now === null && waited > 3 && !screen.unlocked)
-      setBlocked(stuck && !silent)
-      if (screen.failed || loading > LOAD_LIMIT || clipIsOver(clip, { waited, position: now, blocked: stuck })) finish()
+      if (now === null && waited > SILENT_BLOCK) screen.askForTap()
+      setBlocked(screen.blocked && !silent)
+      if (screen.failed || loading > LOAD_LIMIT || clipIsOver(clip, { waited, position: now, blocked: screen.blocked, patient: fade })) finish()
     }
     tick()
     const timer = window.setInterval(tick, 40)
@@ -82,6 +83,8 @@ function TapHint() {
   return <p className="tap-hint" role="status">{translate(lang)('tapVideo')}</p>
 }
 
+/** Barely heard, but not 0: phones allow silent videos, so volume 0 would prove nothing. */
+const QUIET = 5
 let asked = false
 /** Phones only, once a visit: gets the one tap that lets every later song start by itself. Closes at once where no tap is needed. */
 export function UnlockSongs({ lang }: { lang: Lang }) {
@@ -89,15 +92,26 @@ export function UnlockSongs({ lang }: { lang: Lang }) {
   const media = useMedia()
   const [open, setOpen] = useState(() => !asked && navigator.maxTouchPoints > 0 && !sharedScreen().unlocked && Object.keys(SONG_CLIPS).some((rune) => !media.get('song', rune as RuneId)))
   const place = useRef<HTMLDivElement>(null)
+  const [needsTap, setNeedsTap] = useState(false)
   useEffect(() => {
     if (!open) return
     const me = {}
     const screen = sharedScreen()
+    let tap = false
     screen.owner = me
+    screen.setVolume(QUIET)
     screen.play(SONG_CLIPS.B6!)
+    let wait = 0
+    let heard = 0
     const timer = window.setInterval(() => {
-      if (screen.owner !== me || screen.unlocked || screen.failed) { setOpen(false); return }
-      screen.setVolume(0)
+      const playing = screen.position() !== null
+      if (screen.ready && !playing) wait += 60
+      if (wait > SILENT_BLOCK * 1000) screen.askForTap()
+      if (screen.blocked && !tap) { tap = true; setNeedsTap(true); screen.setVolume(60) }
+      if (!tap) screen.setVolume(QUIET)
+      if (playing) heard += 60
+      // After a tap the song is heard for a moment, so it is clear that it worked.
+      if (screen.owner !== me || screen.failed || (playing && heard > (tap ? 2500 : 0))) { setOpen(false); return }
       placeShared(place.current)
     }, 60)
     return () => { asked = true; window.clearInterval(timer); if (screen.owner === me) { screen.stop(); screen.owner = null; placeShared(null) } }
@@ -106,7 +120,7 @@ export function UnlockSongs({ lang }: { lang: Lang }) {
   return (
     <aside className="song unlock" aria-label={t('songsOn')}>
       <strong>{t('songsOn')}</strong>
-      <div className="media"><div className="screen" ref={place} /><p className="tap-hint">{t('tapVideo')}</p><button aria-label={t('close')} onClick={() => setOpen(false)}>×</button></div>
+      <div className="media"><div className="screen" ref={place} /><p className="tap-hint">{t(needsTap ? 'tapVideo' : 'connecting')}</p><button aria-label={t('close')} onClick={() => setOpen(false)}>×</button></div>
     </aside>
   )
 }

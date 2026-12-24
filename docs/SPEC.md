@@ -356,7 +356,7 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 - Picking a rune is silent. Songs and clips play only when a rune is used.
 - Songs play their whole chorus, about 20–34 seconds, in a small card while the game goes on. A new song replaces the one playing. The FIRM (3 seconds) and Siuuu (6 seconds) clips are not songs: they play large in the middle and hold up the table until they end or are skipped. They pause a song, which then carries on.
 - The game plays the owner's own files directly when they are supplied (see [CLIPS.md](CLIPS.md)). YouTube is only the stand-in. Song files play in the background with a small label and a stop button; YouTube must stay visible, so it gets a card.
-- All YouTube songs and clips share one player, so a phone needs at most one tap per visit before they start by themselves.
+- All YouTube songs and clips share one player, so a phone needs at most one tap per visit before they start by themselves. The tap card tests with a quiet sound, not silence, because phones allow silent videos. A blocked player is switched back to its picture and play button, because a black one ignores taps.
 - YouTube clips play in a visible card of at least 200 × 200 pixels, started together for the whole table. Ads and short loading delays are possible.
 - Play never waits for a song, except that the 旋轉木馬 rhythm game starts with its music.
 - If a clip fails to load, an original animation and sound play instead.

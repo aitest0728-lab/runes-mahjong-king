@@ -39,6 +39,14 @@ describe('rune clips', () => {
     expect(clipIsOver(clip, { waited: 11, position: null, blocked: true })).toBe(false)
     expect(clipIsOver(clip, { waited: 13, position: null, blocked: true })).toBe(true)
   })
+  test('a song gets longer to load, because the game does not wait for it', () => {
+    expect(clipIsOver(clip, { waited: 14, position: null, patient: true })).toBe(false)
+    expect(clipIsOver(clip, { waited: 21, position: null, patient: true })).toBe(true)
+    expect(clipIsOver(clip, { waited: 14, position: null, blocked: true, patient: true })).toBe(false)
+  })
+  test('waiting to load does not count against the length of a song', () => {
+    expect(clipIsOver(clip, { waited: 18, position: 151, patient: true })).toBe(false)
+  })
   test('a video that stalls is dropped too', () => expect(clipIsOver(clip, { waited: 16, position: 151 })).toBe(true))
 })
 
