@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { RuneId } from '@rmk/engine'
-import { clipIsOver, fadedVolume, SONG_CLIPS } from './clips.ts'
+import { ClipWatch, fadedVolume, SONG_CLIPS } from './clips.ts'
 import type { Clip } from './clips.ts'
 import { useMedia } from './media.ts'
 import type { Loaded, MediaKind } from './media.ts'
@@ -32,6 +32,7 @@ function ClipPlayer({ clip, volume, fade = false, paused = false, onStart, onDon
     const place = holder.current!
     // Silent pictures may always start, so they get a player of their own and never interrupt a song.
     const screen = silent ? screenIn(place, true) : sharedScreen()
+    const watch = new ClipWatch(clip, fade)
     let waited = 0
     let loading = 0
     let checked = Date.now()
@@ -64,7 +65,7 @@ function ClipPlayer({ clip, volume, fade = false, paused = false, onStart, onDon
       if (screen.ready && wanted !== loudness) { loudness = wanted; screen.setVolume(wanted) }
       if (now === null && waited > SILENT_BLOCK) screen.askForTap()
       setBlocked(screen.blocked && !silent)
-      if (screen.failed || loading > LOAD_LIMIT || clipIsOver(clip, { waited, position: now, blocked: screen.blocked, patient: fade })) finish()
+      if (screen.failed || loading > LOAD_LIMIT || (screen.ready && watch.tick(step, { position: now, blocked: screen.blocked, ended: screen.ended }))) finish()
     }
     tick()
     const timer = window.setInterval(tick, 40)
@@ -111,7 +112,7 @@ export function UnlockSongs({ lang }: { lang: Lang }) {
       if (!tap) screen.setVolume(QUIET)
       if (playing) heard += 60
       // After a tap the song is heard for a moment, so it is clear that it worked.
-      if (screen.owner !== me || screen.failed || (playing && heard > (tap ? 2500 : 0))) { setOpen(false); return }
+      if (screen.owner !== me || screen.failed || screen.ended || (playing && heard > (tap ? 2500 : 0))) { setOpen(false); return }
       placeShared(place.current)
     }, 60)
     return () => { asked = true; window.clearInterval(timer); if (screen.owner === me) { screen.stop(); screen.owner = null; placeShared(null) } }

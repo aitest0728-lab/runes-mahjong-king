@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { readFileSync } from 'node:fs'
 import type { GameEvent, RuneId } from '@rmk/engine'
-import { clipIsOver, fadedVolume, PORTRAITS, portraitFor, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
+import { clipIsOver, ClipWatch, fadedVolume, PORTRAITS, portraitFor, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
 
 const used = (rune: RuneId, seat: 0 | 1 = 1) => ({ type: 'rune', seat, rune }) as Extract<GameEvent, { type: 'rune' }>
 
@@ -44,10 +44,40 @@ describe('rune clips', () => {
     expect(clipIsOver(clip, { waited: 21, position: null, patient: true })).toBe(true)
     expect(clipIsOver(clip, { waited: 14, position: null, blocked: true, patient: true })).toBe(false)
   })
-  test('waiting to load does not count against the length of a song', () => {
-    expect(clipIsOver(clip, { waited: 18, position: 151, patient: true })).toBe(false)
-  })
   test('a video that stalls is dropped too', () => expect(clipIsOver(clip, { waited: 16, position: 151 })).toBe(true))
+})
+
+describe('closing the card', () => {
+  const song = { video: 'x', start: 94, seconds: 24, credit: '' }
+  /** Runs the watch for some seconds in small steps, and says after how many it was over. */
+  const run = (watch: ClipWatch, seconds: number, position: (t: number) => number | null, more = {}) => {
+    for (let t = 0; t < seconds; t += 0.04) if (watch.tick(0.04, { position: position(t), ...more })) return t
+    return null
+  }
+  test('closes when the chorus is over', () => expect(run(new ClipWatch(song, true), 60, (t) => 94 + t)).toBeCloseTo(24, 0))
+  test('closes at once when YouTube says the video ended, even if its clock is short of the end', () => {
+    const watch = new ClipWatch(song, true)
+    expect(run(watch, 20, (t) => 94 + t)).toBeNull()
+    expect(watch.tick(0.04, { position: 114, ended: true })).toBe(true)
+  })
+  test('closes a few seconds after the phone stops the video', () => {
+    const watch = new ClipWatch(song, true)
+    run(watch, 10, (t) => 94 + t)
+    const closed = run(watch, 60, () => 104)!
+    expect(closed).toBeGreaterThan(3)
+    expect(closed).toBeLessThan(5)
+  })
+  test('a short pause to load more does not close it', () => {
+    const watch = new ClipWatch(song, true)
+    run(watch, 10, (t) => 94 + t)
+    expect(run(watch, 2.5, () => 104)).toBeNull()
+    expect(run(watch, 5, (t) => 104 + t)).toBeNull()
+  })
+  test('a slow start does not shorten the song', () => {
+    const watch = new ClipWatch(song, true)
+    expect(run(watch, 18, () => null)).toBeNull()
+    expect(run(watch, 23, (t) => 94 + t)).toBeNull()
+  })
 })
 
 describe('songs', () => {

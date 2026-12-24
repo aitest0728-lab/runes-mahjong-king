@@ -67,5 +67,25 @@ const STALL_LIMIT = 9
 /** `waited` is seconds since the card opened, `position` where the video is, or null before it plays. */
 export function clipIsOver(clip: Clip, { waited, position, blocked = false, patient = false }: { waited: number; position: number | null; blocked?: boolean; patient?: boolean }): boolean {
   if (position === null) return waited > (patient ? PATIENT_LIMIT : blocked ? TAP_LIMIT : START_LIMIT)
-  return position >= clip.start + clip.seconds || waited > clip.seconds + STALL_LIMIT + (patient ? PATIENT_LIMIT : 0)
+  return position >= clip.start + clip.seconds || waited > clip.seconds + STALL_LIMIT
+}
+
+/** Seconds a video may stand still before its card closes. Phones sometimes stop a video by themselves. */
+const STILL_LIMIT = 4
+
+/** Decides when a clip's card should close. */
+export class ClipWatch {
+  private waited = 0
+  private still = 0
+  private last: number | null = null
+  constructor(private clip: Clip, private patient: boolean) {}
+
+  /** `step` is the seconds since the last call. Returns true when the card should close. */
+  tick(step: number, { position, blocked = false, ended = false }: { position: number | null; blocked?: boolean; ended?: boolean }): boolean {
+    if (position !== null && this.last === null) this.waited = 0 // loading time does not count against the clip
+    this.waited += step
+    this.still = position !== null && position === this.last ? this.still + step : 0
+    this.last = position ?? this.last
+    return ended || this.still > STILL_LIMIT || clipIsOver(this.clip, { waited: this.waited, position, blocked, patient: this.patient })
+  }
 }

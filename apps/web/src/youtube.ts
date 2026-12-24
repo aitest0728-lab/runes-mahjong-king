@@ -12,7 +12,7 @@ export interface YouTubePlayer {
 }
 export interface YouTubeEvents { ready: () => void; state: (state: number) => void; blocked: () => void; failed: () => void }
 
-const PLAYING = 1
+const ENDED = 0, PLAYING = 1
 
 /**
  * One YouTube player that is used again and again. Phones let a player make sound only after it
@@ -27,6 +27,8 @@ export class YouTubeScreen {
   blocked = false
   /** It has played with sound allowed at least once. */
   unlocked = false
+  /** The video ran to its end. */
+  ended = false
   private player: Promise<YouTubePlayer> | null = null
   private live: YouTubePlayer | null = null
   private wanted: { clip: Clip; from: number } | null = null
@@ -42,7 +44,10 @@ export class YouTubeScreen {
     const start = () => { if (isReady && this.live) { this.ready = true; if (this.wanted) this.load() } }
     this.player = this.make({
       ready: () => { isReady = true; start() },
-      state: (state) => { if (state === PLAYING && this.wanted) { this.playing = true; this.blocked = false; this.unlocked ||= this.volume > 0; if (!this.muted) this.live?.unMute() } },
+      state: (state) => {
+        if (state === ENDED && this.playing) this.ended = true
+        if (state === PLAYING && this.wanted) { this.playing = true; this.blocked = false; this.unlocked ||= this.volume > 0; if (!this.muted) this.live?.unMute() }
+      },
       blocked: () => this.askForTap(),
       failed: () => { this.failed = true },
     })
@@ -50,7 +55,7 @@ export class YouTubeScreen {
   }
   play(clip: Clip, from = clip.start) {
     this.wanted = { clip, from }
-    this.playing = this.blocked = this.failed = false
+    this.playing = this.blocked = this.failed = this.ended = false
     this.prepare()
     if (this.ready) this.load()
   }
@@ -70,7 +75,7 @@ export class YouTubeScreen {
   }
   stop() {
     this.wanted = null
-    this.playing = this.blocked = false
+    this.playing = this.blocked = this.ended = false
     if (this.ready) this.live!.pauseVideo()
   }
   setVolume(volume: number) { this.volume = volume; if (this.ready) this.live!.setVolume(volume) }

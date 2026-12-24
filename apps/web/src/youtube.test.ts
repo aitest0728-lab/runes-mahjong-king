@@ -90,6 +90,18 @@ describe('one YouTube player for everything', () => {
     state(1, 95)
     expect(screen.unlocked).toBe(true)
   })
+  test('knows when the video has ended', async () => {
+    const { screen, ready, state } = setup()
+    screen.play(SONG)
+    state(0)
+    expect(screen.ended).toBe(false)
+    await ready()
+    state(1, 94)
+    state(0, 118)
+    expect(screen.ended).toBe(true)
+    screen.play(FIRM)
+    expect(screen.ended).toBe(false)
+  })
   test('stopping before the player is ready means nothing plays later', async () => {
     const { screen, player, ready } = setup()
     screen.play(SONG)
