@@ -78,6 +78,11 @@ export class RoomObject extends DurableObject<Env> {
     if (this.tooFast(id)) return
     let message: ClientMessage
     try { message = JSON.parse(text) } catch { return }
+    if (message?.t === 'say') {
+      const said = this.room.say(id, message.line)
+      if (said) for (const other of this.ctx.getWebSockets()) try { other.send(JSON.stringify(said)) } catch { /* closing */ }
+      return
+    }
     const error = this.room.receive(id, message)
     if (error) socket.send(JSON.stringify({ t: 'error', error } satisfies ServerMessage))
     // A stale or refused move still gets the current state, so the screen can correct itself.

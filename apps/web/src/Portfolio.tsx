@@ -80,12 +80,13 @@ export function Portfolio({ id, find, lang, own, onEdit, onClose }: { id: string
 }
 
 /** The short version, shown at the table when you tap someone's icon. */
-export function MiniProfile({ id, name, icon, find, lang, onClose }: { id: string | null; name: string; icon: string; find: FindCard; lang: Lang; onClose: () => void }) {
+export function MiniProfile({ id, name, icon, find, muted = false, onMute, lang, onClose }: { muted?: boolean; onMute?: (id: string, on: boolean) => void; id: string | null; name: string; icon: string; find: FindCard; lang: Lang; onClose: () => void }) {
   const t = translate(lang)
   return (
     <div className="popover mini-profile" role="dialog" aria-label={name}>
       <button className="x" aria-label={t('close')} onClick={onClose}>×</button>
       <div className="head"><PlayerIcon id={icon} big /><div><strong>{name}</strong>{id ? <RankBadge lang={lang} /> : <small>{t('botSeat')}</small>}</div></div>
+      {id && onMute && <button className="mute" aria-pressed={muted} onClick={() => onMute(id, !muted)}>{t(muted ? 'unmute' : 'mute')}</button>}
       {id ? <MiniStats id={id} find={find} lang={lang} /> : <p>{t('botProfile')}</p>}
     </div>
   )

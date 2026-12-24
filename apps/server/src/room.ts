@@ -1,6 +1,6 @@
 import { apply, chooseAction, timeoutAction, createMatch, legalActions, SEATS, viewFor } from '@rmk/engine'
 import type { Action, GameEvent, HandResult, MatchState, Seat, SeatAction } from '@rmk/engine'
-import { ANSWER_LIMITS, newTally, SPARE_TIME, validSettings } from './protocol.ts'
+import { ANSWER_LIMITS, CHAT_COUNT, CHAT_WAIT, newTally, SPARE_TIME, validSettings } from './protocol.ts'
 import type { ClientMessage, MatchReport, RoomError, RoomKind, ServerMessage, Settings, Tally } from './protocol.ts'
 
 export interface User { id: string; name: string; icon: string }
@@ -125,6 +125,17 @@ export class Room {
       case 'act': return this.act(seat as Seat, message.seq, message.action)
       default: return 'bad-message'
     }
+  }
+
+  private spoke = new Map<string, number>()
+  /** Checks a chat line. Returns what to tell everyone, or null if it is not allowed. */
+  say(id: string, line: unknown): Extract<ServerMessage, { t: 'said' }> | null {
+    const seat = this.seatOf(id)
+    const now = this.clock.now()
+    if (seat < 0 || typeof line !== 'number' || !Number.isInteger(line) || line < 0 || line >= CHAT_COUNT) return null
+    if (now - (this.spoke.get(id) ?? -Infinity) < CHAT_WAIT) return null
+    this.spoke.set(id, now)
+    return { t: 'said', seat, line }
   }
 
   private act(seat: Seat, seq: number, action: SeatAction): RoomError | null {

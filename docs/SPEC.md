@@ -325,6 +325,10 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 | 9 | 呢副牌點打呀？ | 19 | 再嚟一鋪！ |
 | 10 | 連莊！連莊！ | 20 | 打得好！ |
 
+**JFFT-style lines**, shown first. They play on the rune names and are not quotations from JFFT: 咁撚FIRM！, SIUUUUU！, 我要挑你機！, 遲了悔改呀你！, 花姐救我！, 個市停咗呀！, 你係老虎嚟㗎！, 你走唔甩㗎喇！, 連敗節奏嚟喇, 為食到咁樣？, 上和你好冇？ and 成個仙女座事故.
+
+**Built:** online tables have a speech button. The server accepts only the number of a preset line. Lines show beside the seat for 4.5 seconds and are read aloud by the device's Cantonese voice when 「讀出」 is on. Muting is on the player's mini profile and is remembered on that device. The recordings below are not built.
+
 **Sound:** recordings by the owner and friends, with the device's Cantonese text-to-speech as a fallback. No cloned voices.
 
 ---

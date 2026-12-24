@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { handFaan, kindOf, timeoutAction, SYNERGIES, SYNERGY_IDS, synergyLevel } from '@rmk/engine'
 import type { Action, GameEvent, PlayerView, RuneId, Seat, SeatAction, SynergyId, TableMeld, TileId } from '@rmk/engine'
 import { Carousel } from './Carousel.tsx'
+import { ChatBubbles, ChatButton, ChatMenu } from './Chat.tsx'
 import { ClipCard, PortraitCard, SongCard, UnlockSongs } from './ClipCard.tsx'
 import { portraitFor, PORTRAITS, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
 import { PracticeClock } from './clock.ts'
@@ -66,6 +67,9 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
     playSound(name, levels.current.effectVolume)
     if (levels.current.voice) speakCall(name, levels.current.effectVolume)
   }, [])
+  const [talking, setTalking] = useState(false)
+  const [saidAt, setSaidAt] = useState(0)
+  const closeChat = useCallback(() => setTalking(false), [])
   const [firmOpen, setFirmOpen] = useState(false)
   const scale = useStageScale()
 
@@ -242,7 +246,7 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
   useEffect(() => { turnBegan.current = Date.now() }, [view.drawn])
   /** Taps on bare table only: buttons, tiles, cards and dialogs handle their own. */
   const tapTable = (e: React.MouseEvent) => {
-    if ((e.target as Element).closest('button, a, label, input, .overlay, .popover, .reveal, .song, .plate')) return
+    if ((e.target as Element).closest('button, a, label, input, .overlay, .popover, .reveal, .song, .plate, .chat-back')) return
     if (choosing || reveal || riding || clip || leaving) return
     if (info || person !== null) { setInfo(null); setPerson(null); return }
     const what = onTableTap({ on: settings.tapTable, drawn: view.drawn !== null && locked.includes(view.drawn) ? null : view.drawn, selected, actions: view.actions.map((a) => a.type), sinceTurn: Date.now() - turnBegan.current })
@@ -286,6 +290,9 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
           {view.mode === 'rune' && <button onClick={onBook}>{t('runeBook')}</button>}
           <button onClick={onSettings}>{t('settings')}</button>
         </div>
+
+        {people && <ChatButton lang={lang} saidAt={saidAt} onOpen={() => setTalking(true)} />}
+        {people && <ChatBubbles lang={lang} settings={settings} />}
 
         <Centre view={view} lang={lang} active={active} />
         {SIDES.map((side, seat) => (
@@ -348,7 +355,7 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
             ))}</div>}
           </RuneInfoCard>
         )}
-        {person !== null && people?.seats[person] && <MiniProfile key={person} id={people.seats[person].id} name={people.seats[person].name} icon={people.seats[person].icon} find={people.find} lang={lang} onClose={() => setPerson(null)} />}
+        {person !== null && people?.seats[person] && <MiniProfile key={person} id={people.seats[person].id} name={people.seats[person].name} icon={people.seats[person].icon} find={people.find} muted={people.muted.includes(people.seats[person].id ?? '')} onMute={person === ME ? undefined : people.mute} lang={lang} onClose={() => setPerson(null)} />}
         {splash && !reveal && <RuneSplash key={`splash${splash.id}`} event={splash.event} lang={lang} />}
         {view.phase.type === 'pick' && !reveal && <PickScreen key={view.dealerTerm} view={view} lang={lang} seconds={game.deadline ? Math.max(0, (game.deadline - Date.now()) / 1000) : 20} onReroll={() => act({ type: 'reroll', seat: ME })} onPick={(rune, target) => act({ type: 'pick', seat: ME, rune, ...(target !== undefined && { target }) })} />}
         {view.phase.type === 'pick' && view.phase.picked[ME] && !reveal && <div className="overlay inner"><p className="nudge">{t('waiting')}</p></div>}
@@ -367,6 +374,7 @@ export function Table({ game, settings, covered, onSettings, lang, onAgain, onHo
         )}
       </div>
       {portrait && <PortraitCard rune={portrait} clip={PORTRAITS[portrait]!} caption={t('umbrella')} onDone={() => setPortrait(null)} />}
+      {talking && people && <ChatMenu lang={lang} onClose={closeChat} onSay={(line) => { people.say(line); setSaidAt(Date.now()); setTalking(false) }} />}
       {view.mode === 'rune' && (songsOn || clipsOn) && !song && !clip && <UnlockSongs lang={lang} />}
       {song && (
         <SongCard key={song === 'D6' ? `D6-${rides}` : song} rune={song} clip={SONG_CLIPS[song]!} volume={settings.songVolume} stop={t('skip')} paused={clip !== null}

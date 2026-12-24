@@ -33,6 +33,7 @@ const TEXT = {
   myMusic: ['我嘅音樂', 'My music'], musicVolume: ['音樂音量', 'Music volume'], addMusic: ['加歌', 'Add songs'], adding: ['加緊…', 'Adding…'], playSong: ['播放', 'Play'], pauseSong: ['暫停', 'Pause'], removeSong: ['移除', 'Remove'],
   musicNote: ['喺呢部機揀歌，打牌嗰陣播。淨係存喺呢部機，得你自己聽到。', 'Pick songs from this device to play during matches. They stay on this device, and only you hear them.'],
   musicBadFile: ['呢個檔案播唔到。請用MP3、M4A或者WAV。', 'That file cannot be played. Use MP3, M4A or WAV.'], musicTooBig: ['檔案太大，每首最多40MB', 'That file is too big. The limit is 40 MB a song.'], musicFull: ['最多20首', 'The limit is 20 songs.'], musicNoRoom: ['呢部機唔夠位，或者瀏覽器唔畀儲存', 'This device has no room, or the browser does not allow saving.'],
+  chat: ['講嘢', 'Say something'], chatJfft: ['JFFT口吻', 'JFFT style'], mute: ['唔想聽佢講嘢', 'Mute this player'], unmute: ['聽返佢講嘢', 'Unmute this player'],
   umbrella: ['花姐出手頂住！', '花姐 steps in!'], settings: ['設定', 'Settings'], discarding: ['打牌方式', 'Discarding'], sound: ['聲音', 'Sound'], display: ['顯示', 'Display'],
   tapTwice: ['撳兩下', 'Tap twice'], tapTwiceNote: ['第一下揀牌，第二下打出', 'First tap picks, second discards'], tapOnce: ['撳一下', 'Tap once'], tapOnceNote: ['一撳即刻打出', 'Discards at once'],
   tapTable: ['撳枱面打出摸到嘅牌', 'Tap the table to discard the drawn tile'], tapTableNote: ['食得糊或者槓得嗰陣唔會打出', 'Never when you could win or kong'],

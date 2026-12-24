@@ -17,6 +17,11 @@ export const SPARE_TIME = 5_000
 /** Milliseconds to answer, for everything except an ordinary turn. */
 export const ANSWER_LIMITS: Record<string, number> = { pick: 21_000, steal: 10_000, claim: 8_000, refuse: 6_000, beforeDraw: 8_000, peeked: 10_000, flowerPick: 10_000, give: 20_000 }
 
+/** How many preset chat lines there are. Only their numbers are ever sent, so nobody can send free text. */
+export const CHAT_COUNT = 32
+/** Milliseconds between two lines from one player. */
+export const CHAT_WAIT = 3_000
+
 export type RoomKind = 'friends' | 'normal'
 
 /** From a player to the room. */
@@ -31,6 +36,8 @@ export type ClientMessage =
   /** Back to the lobby after a match. */
   | { t: 'again' }
   | { t: 'leave' }
+  /** One of the preset chat lines, by number. */
+  | { t: 'say'; line: number }
 
 export type RoomError = 'full' | 'started' | 'host-only' | 'need-four' | 'stale' | 'illegal' | 'bad-message' | 'not-in-room'
 
@@ -50,6 +57,8 @@ export interface GameInfo { seq: number; view: PlayerView; events: GameEvent[]; 
 export type ServerMessage =
   | { t: 'state'; room: RoomInfo; game: GameInfo | null }
   | { t: 'error'; error: RoomError }
+  /** Someone said a preset line. */
+  | { t: 'said'; seat: number; line: number }
   /** From the queue: a table is ready. */
   | { t: 'matched'; code: string }
   | { t: 'waiting'; players: number; botsIn: number }

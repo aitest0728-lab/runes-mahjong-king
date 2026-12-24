@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Settings } from '@rmk/protocol'
 import type { Account } from './account.ts'
+import { loadMuted, saveMuted } from './chat.ts'
 import { ICONS, PlayerIcon } from './icons.tsx'
 import { PeopleContext } from './names.ts'
 import { useRoom } from './online.ts'
@@ -85,8 +86,15 @@ export function EditProfile({ account, lang, onClose }: { account: Account; lang
 /** A room: seats and settings before the match, then the table itself. */
 export function RoomPage({ code, account, lang, onLeave, frame, table }: { code: string; account: Account; lang: Lang; onLeave: () => void; frame: (inside: ReactNode) => ReactNode; table: TableProps }) {
   const t = translate(lang)
-  const { room, names, seats, game, link, send } = useRoom(code, account.token)
-  const people = useMemo(() => ({ names, seats, find: account.card }), [names, seats, account.card])
+  const { room, names, seats, game, link, send, heard } = useRoom(code, account.token)
+  const [muted, setMuted] = useState(loadMuted)
+  useEffect(() => saveMuted(muted), [muted])
+  const people = useMemo(() => ({
+    names, seats, find: account.card, muted,
+    heard: heard.filter((h) => h.seat === 0 || !muted.includes(seats[h.seat]?.id ?? '')),
+    say: (line: number) => send({ t: 'say', line }),
+    mute: (id: string, on: boolean) => setMuted((now) => [...now.filter((x) => x !== id), ...(on ? [id] : [])]),
+  }), [names, seats, account.card, heard, muted, send])
   /** I have looked at the final result and gone back to the room. */
   const [backFrom, setBackFrom] = useState<number | null>(null)
   const leave = () => { send({ t: 'leave' }); onLeave() }

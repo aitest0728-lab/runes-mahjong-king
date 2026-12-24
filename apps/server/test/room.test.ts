@@ -110,6 +110,33 @@ describe('playing', () => {
     expect(room.receive(dealer, { t: 'act', seq, action })).toBeNull()
     expect(game(room, other).events).toContainEqual({ type: 'discard', seat: action.seat, tile: (action as { tile: number }).tile })
   })
+  describe('chat lines', () => {
+    test('a line goes out with the seat of whoever said it', () => {
+      const { room } = started({}, ['amy', 'ben'])
+      const seat = room.snapshot('ben').room.you
+      expect(room.say('ben', 3)).toEqual({ t: 'said', seat, line: 3 })
+    })
+    test('one line every 3 seconds for each player', () => {
+      const t = started({}, ['amy', 'ben'])
+      expect(t.room.say('amy', 1)).not.toBeNull()
+      expect(t.room.say('amy', 2)).toBeNull()
+      expect(t.room.say('ben', 2)).not.toBeNull()
+      t.pass(3_000)
+      expect(t.room.say('amy', 2)).not.toBeNull()
+    })
+    test('only the preset lines, and only from people in the room', () => {
+      const { room } = started({}, ['amy'])
+      for (const bad of [-1, 1.5, 9999, NaN, '3', null, undefined, { a: 1 }, 'hello']) expect(room.say('amy', bad)).toBeNull()
+      expect(room.say('eve', 1)).toBeNull()
+      expect(room.say('amy', 1)).not.toBeNull()
+    })
+    test('talking does not disturb the game', () => {
+      const { room } = started({}, ['amy', 'ben'])
+      const before = JSON.stringify(room.data)
+      room.say('amy', 1)
+      expect(JSON.stringify(room.data)).toBe(before)
+    })
+  })
   test('nonsense from a client never breaks the room', () => {
     const { room } = started()
     for (const bad of [null, 5, 'x', {}, { t: 'act' }, { t: 'act', seq: 1, action: null }, { t: 'act', seq: game(room, 'amy').seq, action: { type: 'next' } }, { t: 'act', seq: game(room, 'amy').seq, action: { type: 'close' } }, { t: 'act', seq: game(room, 'amy').seq, action: { type: 'swap', seat: 0, tiles: 'abc' } }]) {

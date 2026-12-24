@@ -24,6 +24,7 @@ class Player {
   state: State | null = null
   errors: string[] = []
   moves = 0
+  heard: { seat: number; line: number }[] = []
   socket!: WebSocket
   readonly name: string
   constructor(name: string) { this.name = name; this.connect() }
@@ -31,6 +32,7 @@ class Player {
     this.socket = new WebSocket(`${SERVER.replace('http', 'ws')}/rooms/${code}`, { protocols: ['rmk', encodeURIComponent(`test:${this.name}`)], headers: { Origin: ORIGIN } } as never)
     this.socket.onmessage = ({ data }) => {
       const message = JSON.parse(data as string) as ServerMessage
+      if (message.t === 'said') this.heard.push(message)
       if (message.t === 'error') this.errors.push(message.error)
       if (message.t === 'state') { this.state = message; this.check(data as string); this.play() }
     }
@@ -73,6 +75,12 @@ await later(200)
 expect(guest.errors.includes('host-only'), 'someone other than the host could start')
 host.send({ t: 'start' })
 await later(1500)
+host.send({ t: 'say', line: 3 })
+host.send({ t: 'say', line: 4 })
+guest.send({ t: 'say', line: 9999 })
+guest.send({ t: 'say', line: '<b>hi</b>' })
+await later(300)
+expect(players.every((p) => p.heard.length === 1 && p.heard[0].line === 3 && p.heard[0].seat === host.state!.room.you), 'a chat line did not reach everyone once, or a bad one got through')
 const hands = players.map((p) => p.state!.game!.view.hand)
 expect(new Set(hands.flat()).size === hands.flat().length, 'two players were shown the same tile')
 

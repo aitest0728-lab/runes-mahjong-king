@@ -139,7 +139,11 @@ const CALLS: Partial<Record<Sound, string>> = { chow: '上', pong: '碰', kong: 
 /** Says the call in Cantonese. Silent on devices without a Cantonese voice, rather than using the wrong language. */
 export function speakCall(sound: Sound, volume: number): void {
   const text = CALLS[sound]
-  if (!text || volume <= 0 || !('speechSynthesis' in window)) return
+  if (text) speakLine(text, volume)
+}
+/** Reads Cantonese aloud with the device's own voice, if it has one. */
+export function speakLine(text: string, volume: number): void {
+  if (volume <= 0 || !('speechSynthesis' in window)) return
   const voice = speechSynthesis.getVoices().find((v) => /^(zh[-_]HK|yue)/i.test(v.lang))
   if (!voice) return
   const line = new SpeechSynthesisUtterance(text)

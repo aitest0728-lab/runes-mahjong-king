@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { turnAction, turnEvents, turnView } from '@rmk/engine'
 import type { Action, SeatAction, Seat } from '@rmk/engine'
 import type { ClientMessage, RoomError, RoomInfo, SeatInfo, ServerMessage, Settings } from '@rmk/protocol'
+import { CHAT_LINES, hear } from './chat.ts'
+import type { Heard } from './chat.ts'
 import { SERVER_URL } from './config.ts'
 import type { Game } from './localGame.ts'
 
@@ -60,6 +62,9 @@ export type Link = 'connecting' | 'open' | 'lost' | RoomError | 'elsewhere'
 export function useRoom(code: string, token: GetToken) {
   const [following, setFollowing] = useState<Following | null>(null)
   const [link, setLink] = useState<Link>('connecting')
+  const [heard, setHeard] = useState<Heard[]>([])
+  const mine = useRef(0)
+  mine.current = following?.room.you ?? 0
   const socket = useRef<WebSocket | null>(null)
 
   useEffect(() => {
@@ -77,6 +82,7 @@ export function useRoom(code: string, token: GetToken) {
         if (data === 'pong') return
         const message = JSON.parse(data) as ServerMessage
         if (message.t === 'state') { tries = 0; setLink('open'); setFollowing((now) => follow(now, message, Date.now())) }
+        else if (message.t === 'said') { if (CHAT_LINES[message.line]) setHeard((now) => hear(now, message, mine.current, Date.now())) }
         // These end the visit; other errors are followed by a fresh state.
         else if (message.t === 'error' && ['full', 'started', 'not-in-room'].includes(message.error)) { over = true; setLink(message.error) }
       }
@@ -111,7 +117,7 @@ export function useRoom(code: string, token: GetToken) {
   }, [send, seq, me])
   const startRide = useCallback(() => send({ t: 'ride' }), [send])
   const game = useMemo<Game | null>(() => following?.game ? { ...following.game, act, startRide, online: true } : null, [following, act, startRide])
-  return { room: following?.room ?? null, names: following?.names ?? [], seats: following?.seats ?? [], game, link, send }
+  return { room: following?.room ?? null, names: following?.names ?? [], seats: following?.seats ?? [], game, link, send, heard }
 }
 
 /** Waits in the queue for a Normal table. */
