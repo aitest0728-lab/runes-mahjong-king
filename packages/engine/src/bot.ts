@@ -9,6 +9,13 @@ import type { Kind, Meld, Seat, TileId } from './tiles.ts'
 const FAAN_COST = 1.6
 
 /** Picks an action from what this seat can see. */
+/** What happens when a player runs out of time: the drawn tile goes, or the offer is passed. */
+export function timeoutAction(view: PlayerView): SeatAction {
+  const discards = view.actions.filter((a) => a.type === 'discard')
+  if (discards.length > 0) return discards.find((a) => a.tile === view.drawn) ?? discards.at(-1)!
+  return view.actions.find((a) => a.type === 'pass') ?? chooseAction(view)
+}
+
 export function chooseAction(view: PlayerView): SeatAction {
   const { actions, me } = view
   const find = <T extends SeatAction['type']>(type: T) => actions.find((a): a is Extract<SeatAction, { type: T }> => a.type === type)

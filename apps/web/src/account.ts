@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import type { Session } from '@supabase/supabase-js'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.ts'
+import { MediaLibrary } from './media.ts'
 import { EMPTY_CARD } from './stats.ts'
 import type { PlayerCard } from './stats.ts'
 
@@ -83,6 +84,20 @@ function testCard(id: string): PlayerCard {
     runes: { A7: 8, B6: 7, C7: 6, D6: 5, A2: 4, C4: 3 },
     recent: [1, 3, 2, 1, 4].map((place, i) => ({ mode: i % 3 === 2 ? 'normal' : 'rune', length: 'east', place, points: 700 - place * 80, endedAt: new Date(Date.now() - (i + 1) * 86_400_000).toISOString() })),
   }
+}
+
+/** The owner's song and clip files: private-media/clips/ while developing, or the clips folder in members-only storage. */
+export async function findMedia(member: boolean): Promise<MediaLibrary> {
+  if (import.meta.env.DEV) {
+    const names: string[] = await fetch('/local-media/clips/').then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    return new MediaLibrary(names, async (path) => (await fetch(`/local-media/clips/${path}`)).blob())
+  }
+  const { data } = member ? await db.storage.from('media').list('clips', { limit: 200 }) : { data: null }
+  return new MediaLibrary((data ?? []).map((f) => f.name), async (path) => {
+    const { data: blob, error } = await db.storage.from('media').download(`clips/${path}`)
+    if (!blob) throw error
+    return blob
+  })
 }
 
 /** The tile logo, from the owner's computer while developing, or from members-only storage. */

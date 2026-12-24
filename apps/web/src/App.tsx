@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { MatchConfig } from '@rmk/engine'
-import { findLogo, useAccount } from './account.ts'
+import { findLogo, findMedia, useAccount } from './account.ts'
+import { MediaContext, useMedia } from './media.ts'
 import { readRoomCode } from './online.ts'
 import { Lobby } from './Lobby.tsx'
 import { InvitePage, RoomPage, SignInPage } from './pages.tsx'
@@ -44,6 +45,11 @@ export function App() {
   const [rules, setRules] = useState(false)
   const [book, setBook] = useState(false)
   const logo = useLogo(account.state === 'member')
+  const noMedia = useMedia()
+  const [media, setMedia] = useState(noMedia)
+  useEffect(() => { void findMedia(account.state === 'member').then(setMedia) }, [account.state])
+  // Phones pause sound when the game is left, so every tap makes sure it is on.
+  useEffect(() => { window.addEventListener('pointerdown', wakeSound); return () => window.removeEventListener('pointerdown', wakeSound) }, [])
   const look = useMemo(() => ({ logo, numbers, lang }), [logo, numbers, lang])
   const t = translate(lang)
 
@@ -64,7 +70,7 @@ export function App() {
     playSound('deal', settings.effectVolume)
     setMatch({ id: Date.now(), config: { seed: newSeed(), length, minFaan: 3, style: 'full', mode } })
   }
-  const table = { settings, onSettings: () => setTuning(true), lang, onRules: () => setRules(true), onBook: () => setBook(true) }
+  const table = { settings, covered: tuning || book || rules, onSettings: () => setTuning(true), lang, onRules: () => setRules(true), onBook: () => setBook(true) }
 
   const logoMark = <h1 aria-label={t('title')}><img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="72" height="72" /><span aria-hidden="true">Runes <br />Mahjong King</span></h1>
   const frame = (inside: ReactNode) => (
@@ -96,7 +102,7 @@ export function App() {
   }
 
   return (
-    <TileLookContext value={look}>
+    <TileLookContext value={look}><MediaContext value={media}>
       {page()}
       {tuning && <SettingsPanel settings={settings} lang={lang} onChange={setSettings} onLang={setLang} onClose={() => setTuning(false)} />}
       {book && <RuneBook lang={lang} onClose={() => setBook(false)} />}
@@ -110,7 +116,7 @@ export function App() {
           </section>
         </div>
       )}
-    </TileLookContext>
+    </MediaContext></TileLookContext>
   )
 }
 

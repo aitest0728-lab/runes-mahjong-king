@@ -1,6 +1,6 @@
 import type { GameEvent, RuneId, Seat } from '@rmk/engine'
 
-/** A moment in a YouTube video, played in a visible YouTube player. Nothing is copied. */
+/** A moment in a YouTube video. The game plays the owner's own file instead when there is one (see media.ts). */
 export interface Clip {
   video: string
   /** Whole seconds only, because that is all YouTube accepts. */
@@ -22,6 +22,7 @@ export const RUNE_CLIPS: Partial<Record<RuneId, Clip>> = {
 /** Whole choruses, played in a small card while the game goes on. */
 export const SONG_CLIPS: Partial<Record<RuneId, Clip>> = {
   A4: { video: 'FM3JBhWyKVg', start: 148, seconds: 33.8, credit: '想和你 · 周殷廷' },
+  A6: { video: 'xigp_04qQtY', start: 23, seconds: 23.6, credit: 'FB愛不完 · 床哥 × Novel Fergus' },
   B6: { video: 'KIII4bQLVh4', start: 94, seconds: 24, credit: '仙女座事故 · 陳健安 良少' },
   B4: { video: 'TnC9SodBq-8', start: 70, seconds: 29.2, credit: '遲了悔改 · 周殷廷' },
   C4: { video: 'jaq4PAAKNUM', start: 40, seconds: 23.8, credit: '阿修羅 · 周殷廷' },

@@ -266,7 +266,7 @@ The window closes early when everyone who can act has answered. Online, a window
 | Affects rank | No | Yes | No |
 | Counts in stats | Human players only | Yes | Human players only |
 
-- **Turn timer:** 15 seconds a turn plus a 20-second reserve per hand. On timeout, the drawn tile is discarded. **[default]**
+- **Turn timer:** at most 20 seconds a turn, plus 5 spare seconds per hand that are used only when a turn runs over. Friends rooms can choose 10, 15 or 20. Practice keeps the same time, but stops while a window or clip is open. On timeout, the drawn tile is discarded.
 - **Disconnects:** a bot plays until the player returns. In Ranked, a player still absent at the end takes last-place LP. **[default]**
 
 ---
@@ -343,6 +343,7 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 |---|---|---|---|
 | A4 | 想和你, chorus | [YouTube](https://www.youtube.com/watch?v=FM3JBhWyKVg&t=148) (built) | 2:28–3:01 |
 | A6 | 「咁撚FIRM」 action and voice, on each use | [YouTube](https://www.youtube.com/watch?v=RTJ2hfPg9dY&t=551) | 9:11, end to be set |
+| A6 | FB愛不完, chorus, after the shout | [YouTube](https://www.youtube.com/watch?v=xigp_04qQtY&t=23) (built) | 0:23–0:46 |
 | B4 | 遲了悔改, chorus | [YouTube](https://www.youtube.com/watch?v=TnC9SodBq-8&t=70) (built) | 1:10–1:39 |
 | B6 | 仙女座事故, chorus | [YouTube](https://www.youtube.com/watch?v=KIII4bQLVh4&t=94) (built) | 1:34–1:58 |
 | C4 | Photo of 游學修 | Owner's screenshot, cropped to the first person from the left with the reaching hand. Not altered in any other way | n/a |
@@ -354,6 +355,7 @@ Preset sentences only, no free text. Players can send one every 3 seconds and ca
 
 - Picking a rune is silent. Songs and clips play only when a rune is used.
 - Songs play their whole chorus, about 20–34 seconds, in a small card while the game goes on. A new song replaces the one playing. The FIRM (3 seconds) and Siuuu (6 seconds) clips are not songs: they play large in the middle and hold up the table until they end or are skipped. They pause a song, which then carries on.
+- The game plays the owner's own files directly when they are supplied (see [CLIPS.md](CLIPS.md)). YouTube is only the stand-in.
 - YouTube clips play in a visible card of at least 200 × 200 pixels, started together for the whole table. Ads and short loading delays are possible.
 - Play never waits for a song, except that the 旋轉木馬 rhythm game starts with its music.
 - If a clip fails to load, an original animation and sound play instead.
@@ -486,7 +488,7 @@ No project file contains an absolute path, so the folder can be moved to another
 ## 13. Credits page
 - States that this is an unofficial, non-commercial fan project, not endorsed by JFFT, any artist, club or person shown.
 - Credits 符文麻雀王 by JFFLive/JFFT ([season 1](https://www.youtube.com/watch?v=eW2xlRiI71k), [season 2](https://www.youtube.com/watch?v=t-lxszh-n_Y)) for the rune ideas.
-- Lists each song with artists and link: 想和你, 遲了悔改 and 阿修羅 (周殷廷), 仙女座事故 (陳健安, 良少), 甕中之鱉 (Endy Chow) and 旋轉木馬 (ICHIBAN GIRLS; 黃淑蔓 and JFFT).
+- Lists each song with artists and link: 想和你, 遲了悔改 and 阿修羅 (周殷廷), FB愛不完 (床哥 × Novel Fergus), 仙女座事故 (陳健安, 良少), 甕中之鱉 (Endy Chow) and 旋轉木馬 (ICHIBAN GIRLS; 黃淑蔓 and JFFT).
 - Credits the logo on the 筒 tiles to JFFT.
 - Lists the video sources, including 隆巴仔's highlight video for FIRM, and the [stream](https://www.youtube.com/live/gZbCY1qRJn4) behind the C4 photo.
 - Lists rule sources, fonts, sounds, music and open-source software with their licences.
@@ -519,7 +521,7 @@ These were not discussed. Silence means they stay.
 4. No 包牌.
 5. Points ties go to the earlier dealer.
 6. Friends-room options, including 半銃.
-7. 15-second turns with a 20-second reserve.
+7. 20-second turns with 5 spare seconds a hand.
 8. An absent Ranked player takes last-place LP.
 9. 宗師 at 200 LP and 菁英 at 500 LP.
 10. D6 is lost if the player scores under 60%, and the use is spent.

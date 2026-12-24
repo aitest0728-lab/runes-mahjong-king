@@ -7,9 +7,15 @@ export interface Settings {
   style: 'full' | 'half'
   /** Fill empty seats with bots. */
   bots: boolean
-  turnSeconds: 10 | 15 | 30 | 60
+  /** Never more than 20. Each player also gets SPARE_TIME once a hand. */
+  turnSeconds: 10 | 15 | 20
 }
-export const DEFAULT_SETTINGS: Settings = { mode: 'rune', length: 'east', minFaan: 3, style: 'full', bots: true, turnSeconds: 15 }
+export const DEFAULT_SETTINGS: Settings = { mode: 'rune', length: 'east', minFaan: 3, style: 'full', bots: true, turnSeconds: 20 }
+
+/** Extra milliseconds each player has per hand, used only when a turn runs over. */
+export const SPARE_TIME = 5_000
+/** Milliseconds to answer, for everything except an ordinary turn. */
+export const ANSWER_LIMITS: Record<string, number> = { pick: 21_000, steal: 10_000, claim: 8_000, refuse: 6_000, beforeDraw: 8_000, peeked: 10_000, flowerPick: 10_000, give: 20_000 }
 
 export type RoomKind = 'friends' | 'normal'
 
@@ -38,7 +44,7 @@ export interface RoomInfo {
   you: number
   seats: (SeatInfo | null)[]
 }
-export interface GameInfo { seq: number; view: PlayerView; events: GameEvent[]; /** Milliseconds I have left, or null when I have nothing to do. */ left: number | null }
+export interface GameInfo { seq: number; view: PlayerView; events: GameEvent[]; /** Milliseconds I have left, or null when I have nothing to do. */ left: number | null; /** How much of that is spare time, used only after the turn's own time. */ spare: number }
 
 /** From the room to a player. Everything they may know, and nothing else. */
 export type ServerMessage =
@@ -76,5 +82,5 @@ export function validSettings(s: unknown): s is Settings {
   if (typeof s !== 'object' || s === null) return false
   const x = s as Record<string, unknown>
   return has(['normal', 'rune'], x.mode) && has(['east', 'half'], x.length) && has([1, 3, 5], x.minFaan) && has(['full', 'half'], x.style)
-    && typeof x.bots === 'boolean' && has([10, 15, 30, 60], x.turnSeconds)
+    && typeof x.bots === 'boolean' && has([10, 15, 20], x.turnSeconds)
 }

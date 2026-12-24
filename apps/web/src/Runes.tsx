@@ -68,14 +68,17 @@ export function PickScreen({ view, lang, seconds, onPick, onReroll }: { view: Pl
   )
 }
 
-export function Countdown({ seconds }: { seconds: number }) {
+/** Counts down to zero. The last `spare` seconds are the player's extra time for the hand. */
+export function Countdown({ seconds, spare = 0 }: { seconds: number; spare?: number }) {
   const [left, setLeft] = useState(seconds)
   useEffect(() => {
     const end = Date.now() + seconds * 1000
     const timer = setInterval(() => setLeft(Math.max(0, Math.ceil((end - Date.now()) / 1000))), 200)
     return () => clearInterval(timer)
   }, [seconds])
-  return <span className={`countdown ${left <= 5 ? 'low' : ''}`} style={{ '--time': `${seconds}s` } as React.CSSProperties}><b>{left}</b></span>
+  const extra = Math.ceil(spare)
+  const main = left - extra
+  return <span className={`countdown ${main <= 5 ? 'low' : ''}`} style={{ '--time': `${seconds}s` } as React.CSSProperties}><b>{extra > 0 && main <= 0 ? `+${left}` : main}</b>{extra > 0 && main > 0 && <i>+{extra}</i>}</span>
 }
 
 /** Shows everyone's newest rune once all four have chosen. */

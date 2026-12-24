@@ -15,6 +15,8 @@ export interface Game {
   nextBot?: () => Action | null
   /** Online only: when my time runs out, in Date.now() terms. */
   deadline?: number | null
+  /** Online only: how many milliseconds before the deadline are spare time. */
+  spare?: number
   /** Online only: I have pressed "next hand" and am waiting for the others. */
   waiting?: boolean
   /** Online only: tells the table I have started the 旋轉木馬 ride, which needs extra time. */

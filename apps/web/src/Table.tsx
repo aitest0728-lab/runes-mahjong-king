@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { handFaan, kindOf, SYNERGIES, SYNERGY_IDS, synergyLevel } from '@rmk/engine'
+import { handFaan, kindOf, timeoutAction, SYNERGIES, SYNERGY_IDS, synergyLevel } from '@rmk/engine'
 import type { Action, GameEvent, PlayerView, RuneId, Seat, SeatAction, SynergyId, TableMeld, TileId } from '@rmk/engine'
 import { Carousel } from './Carousel.tsx'
 import { ClipCard, loadYouTube, PortraitCard, SongCard } from './ClipCard.tsx'
 import { portraitFor, PORTRAITS, RUNE_CLIPS, SONG_CLIPS, songForEvent } from './clips.ts'
+import { PracticeClock } from './clock.ts'
+import { useMedia } from './media.ts'
 import { autoAnswer, isRuneCard, sortForDisplay } from './game.ts'
 import type { Asking } from './game.ts'
 import { Countdown, PickReveal, PickScreen, RuneInfoCard, RuneTile, SynergyChip, SynergyEffect } from './Runes.tsx'
@@ -27,9 +29,9 @@ type RuneEvent = Extract<GameEvent, { type: 'rune' }>
 /** Choosing tiles for a rune: how many, and what to do with them. */
 interface Choosing { hint: TextKey; count: number; forced?: boolean; done: (tiles: TileId[]) => Action }
 
-interface Props { game: Game; settings: Settings; onSettings: () => void; lang: Lang; onAgain: () => void; onHome: () => void; onRules: () => void; onBook: () => void }
+interface Props { game: Game; settings: Settings; /** A window such as settings is open over the table. */ covered: boolean; onSettings: () => void; lang: Lang; onAgain: () => void; onHome: () => void; onRules: () => void; onBook: () => void }
 
-export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRules, onBook }: Props) {
+export function Table({ game, settings, covered, onSettings, lang, onAgain, onHome, onRules, onBook }: Props) {
   const t = translate(lang)
   const names = useNames(lang)
   const people = usePeople()
@@ -118,7 +120,11 @@ export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRul
     return () => clearTimeout(timer)
   }, [view, nextBot, send, leaving, reveal, riding, splash, clip])
 
-  // Fetch YouTube's player ahead of time, so a clip starts without a long wait.
+  // Get the files for the runes in play ahead of time, so they start at once.
+  const media = useMedia()
+  const inPlay = view.seats.flatMap((p) => p.runes).join()
+  useEffect(() => { if (inPlay) media.prepare(inPlay.split(',') as RuneId[]) }, [media, inPlay])
+  // YouTube stands in for files that are missing.
   useEffect(() => { if (view.mode === 'rune') loadYouTube().catch(() => {}) }, [view.mode])
 
   // Answers for the player when time runs out.
@@ -129,6 +135,24 @@ export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRul
     const timer = setTimeout(() => act(automatic.action), automatic.after)
     return () => clearTimeout(timer)
   }, [automatic, act, leaving, reveal, choosing, clip, game.online])
+
+  // Practice keeps the same time as an online table.
+  const clock = useRef(new PracticeClock())
+  const [practiceTime, setPracticeTime] = useState<{ at: number; spare: number } | null>(null)
+  const { phase } = view
+  const deciding = !game.online && !automatic && view.actions.length > 0 && phase.type !== 'pick'
+  const decision = deciding ? `${phase.type}|${view.seats[ME].discards.length}|${phase.type === 'claim' ? `${phase.tile}${phase.source}` : ''}` : ''
+  const stopped = covered || leaving || riding || reveal !== null || clip !== null
+  useEffect(() => {
+    if (!game.online) setPracticeTime(clock.current.update({ hand: view.handNo, key: decision, type: phase.type }, Date.now(), stopped))
+  }, [game.online, view.handNo, decision, phase.type, stopped])
+  useEffect(() => {
+    if (!practiceTime || !decision) return
+    const timer = setTimeout(() => act(timeoutAction(view)), Math.max(0, practiceTime.at - Date.now()))
+    return () => clearTimeout(timer)
+  }, [practiceTime, decision, view, act])
+  const deadline = game.online ? game.deadline : decision ? practiceTime?.at : null
+  const spare = (game.online ? game.spare : practiceTime?.spare) ?? 0
 
   // 美國麻雀俠 and 歐洲麻雀 can ask the player for tiles.
   useEffect(() => {
@@ -282,7 +306,7 @@ export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRul
         </div>
 
         <div className="actions" aria-live="polite">
-          {game.online && game.deadline && view.actions.length > 0 && view.phase.type !== 'pick' && !riding && <Countdown key={game.deadline} seconds={Math.max(0, (game.deadline - Date.now()) / 1000)} />}
+          {deadline && view.actions.length > 0 && view.phase.type !== 'pick' && !riding && <Countdown key={deadline} seconds={Math.max(0, (deadline - Date.now()) / 1000)} spare={spare / 1000} />}
           {choosing ? (
             <>
               <span className="nudge">{t(choosing.hint)} {chosen.length}/{choosing.count}</span>
@@ -325,7 +349,7 @@ export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRul
         {reveal && <PickReveal runes={reveal} lang={lang} />}
         {reveal && effect && <SynergyEffect id={effect} name={pick(SYNERGY_TEXT[effect].name, lang)} />}
         {riding && <Carousel lang={lang} startedAt={rideStart} onDone={(score) => { setRiding(false); act({ type: 'carousel', seat: ME, score }) }} />}
-        {clip && <ClipCard clip={RUNE_CLIPS[clip.rune as RuneId]!} volume={settings.clipVolume} title={shoutFor(clip.rune) ?? pick(RUNE_TEXT[clip.rune as RuneId].name, lang)} owner={names[clip.seat]} skip={t('skip')} onDone={() => setClip(null)} />}
+        {clip && <ClipCard rune={clip.rune as RuneId} clip={RUNE_CLIPS[clip.rune as RuneId]!} volume={settings.clipVolume} title={shoutFor(clip.rune) ?? pick(RUNE_TEXT[clip.rune as RuneId].name, lang)} owner={names[clip.seat]} skip={t('skip')} onDone={() => setClip(null)} />}
         {call && !clip && <div key={`call${call.id}`} className={`call ${SIDES[call.seat]}`}>{t(call.key)}</div>}
         {view.phase.type === 'handOver' && !clip && <HandOver view={view} lang={lang} waiting={game.waiting ?? false} onNext={() => act({ type: 'next' })} />}
         {view.phase.type === 'matchOver' && <MatchOver view={view} places={view.phase.places} lang={lang} online={game.online} onAgain={onAgain} onHome={onHome} />}
@@ -336,9 +360,9 @@ export function Table({ game, settings, onSettings, lang, onAgain, onHome, onRul
           </section></div>
         )}
       </div>
-      {portrait && <PortraitCard clip={PORTRAITS[portrait]!} caption={t('umbrella')} onDone={() => setPortrait(null)} />}
+      {portrait && <PortraitCard rune={portrait} clip={PORTRAITS[portrait]!} caption={t('umbrella')} onDone={() => setPortrait(null)} />}
       {song && (
-        <SongCard key={song === 'D6' ? `D6-${rides}` : song} clip={SONG_CLIPS[song]!} volume={settings.songVolume} stop={t('skip')} paused={clip !== null}
+        <SongCard key={song === 'D6' ? `D6-${rides}` : song} rune={song} clip={SONG_CLIPS[song]!} volume={settings.songVolume} stop={t('skip')} paused={clip !== null}
           onStart={(position) => { if (riding && song === 'D6') setRideStart(performance.now() - (position - SONG_CLIPS.D6!.start) * 1000) }}
           onDone={() => { setSong(null); if (riding) setRideStart((at) => at ?? performance.now()) }} />
       )}

@@ -42,6 +42,25 @@ export function wakeSound(): void {
   } catch { context = null }
 }
 
+/** Turns a sound or video file into something that can start instantly. Null if it has no sound. */
+export async function decodeSound(bytes: ArrayBuffer): Promise<AudioBuffer | null> {
+  try { return await (context ?? new OfflineAudioContext(2, 1, 44_100)).decodeAudioData(bytes) } catch { return null }
+}
+
+export interface Playing { setVolume: (volume: number) => void; stop: () => void }
+/** Plays a decoded file from `from` seconds in, through the same output the effects use, which one tap has already unlocked. */
+export function playBuffer(sound: AudioBuffer, from: number, volume: number): Playing | null {
+  wakeSound()
+  if (!context) return null
+  const source = context.createBufferSource()
+  const gain = context.createGain()
+  source.buffer = sound
+  gain.gain.value = volume / 100
+  source.connect(gain).connect(context.destination)
+  source.start(0, from)
+  return { setVolume: (v) => { gain.gain.value = v / 100 }, stop: () => { try { source.stop() } catch { /* already over */ } gain.disconnect() } }
+}
+
 /** A tile hitting the table: a sharp click with a short wooden knock under it. */
 function clack(at: number, loud = 1, pitch = 1) {
   const c = context!

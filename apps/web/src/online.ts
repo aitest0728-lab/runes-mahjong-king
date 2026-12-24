@@ -11,7 +11,7 @@ export interface Following {
   names: string[]
   /** The people, starting with me. */
   seats: (SeatInfo | null)[]
-  game: Pick<Game, 'view' | 'step' | 'deadline' | 'waiting'> | null
+  game: Pick<Game, 'view' | 'step' | 'deadline' | 'spare' | 'waiting'> | null
 }
 
 /** Takes in one message from the room. `now` is Date.now(). */
@@ -30,6 +30,7 @@ export function follow(before: Following | null, { room, game }: Extract<ServerM
       step: same ? old.step : { id: game.seq, events: turnEvents(game.events, me) },
       // Small differences are only network delay; keep the clock steady.
       deadline: same && deadline !== null && old.deadline && Math.abs(old.deadline - deadline) < 1500 ? old.deadline : deadline,
+      spare: game.spare,
       waiting: turned[0]?.ready ?? false,
     },
   }

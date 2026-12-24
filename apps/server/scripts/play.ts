@@ -14,7 +14,7 @@ const expect = (ok: boolean, what: string) => { if (!ok) problems.push(what) }
 const later = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const post = (token: string, body: unknown, origin = ORIGIN) => fetch(`${SERVER}/rooms`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-const settings = { mode, length: 'east', minFaan: 3, style: 'full', bots: false, turnSeconds: 15 }
+const settings = { mode, length: 'east', minFaan: 3, style: 'full', bots: false, turnSeconds: 20 }
 expect((await post('nobody', settings)).status === 401, 'a stranger could make a room')
 expect((await post('test:amy', settings, 'https://evil.example')).status === 403, 'another website could make a room')
 expect((await post('test:amy', { mode: 'x' })).status === 400, 'strange settings were accepted')

@@ -186,11 +186,11 @@ h1 img { width: 72px; height: 72px; filter: drop-shadow(0 0 10px #ff3d9499); }
 
 /* video clips: the YouTube player is always fully visible */
 .clip section { width: 680px; padding: 16px 20px; background: #0b0a1a; border: 3px solid var(--pink); border-radius: 24px; box-shadow: 0 0 60px -6px var(--pink); } .clip header { display: flex; align-items: baseline; gap: 18px; } .clip header strong { font-size: 54px; line-height: 1.1; font-style: italic; font-weight: 900; text-shadow: 0 0 22px var(--pink); } .clip header span { color: var(--muted); font-size: 20px; }
-.clip .screen { width: 634px; height: 380px; margin: 10px 0; border-radius: 12px; overflow: hidden; background: #000; } .clip iframe { display: block; width: 100%; height: 100%; border: 0; } .clip footer { display: flex; justify-content: space-between; align-items: center; } .clip footer a { color: var(--muted); } .clip footer button { min-height: 44px; padding: 6px 22px; border: 2px solid #ffffff3b; border-radius: 12px; }
+.clip .screen { width: 634px; height: 380px; margin: 10px 0; border-radius: 12px; overflow: hidden; background: #000; } .clip iframe { display: block; width: 100%; height: 100%; border: 0; } .clip .credit { color: var(--muted); } .clip .media button { min-height: 44px; padding: 6px 22px; border: 2px solid #ffffff3b; border-radius: 12px; }
 
 /* song card: real pixels, never scaled, because YouTube players must be at least 200 x 200 */
 .song { position: fixed; right: max(8px, env(safe-area-inset-right)); top: 8px; z-index: 7; width: clamp(204px, 23vw, 300px); background: #0b0a1a; border: 2px solid var(--amber); border-radius: 14px; overflow: hidden; box-shadow: 0 0 26px -6px var(--amber); animation: song-in .35s ease-out; } @keyframes song-in { from { transform: translateX(110%); } }
-.song .screen { height: 200px; background: #000; } .song iframe { display: block; width: 100%; height: 100%; border: 0; } .song footer { display: flex; align-items: center; gap: 8px; padding: 2px 4px 2px 10px; font-size: 13px; } .song footer a { flex: 1; min-width: 0; color: #e9e2ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .song footer button { width: 40px; height: 36px; font-size: 22px; color: var(--muted); }
+.song .screen { height: 200px; background: #000; } .song iframe { display: block; width: 100%; height: 100%; border: 0; } .song .credit { padding-left: 10px; font-size: 13px; color: #e9e2ff; } .song .media button { width: 40px; height: 36px; font-size: 22px; color: var(--muted); }
 .song.portrait { right: auto; left: max(8px, env(safe-area-inset-left)); border-color: #b98aff; box-shadow: 0 0 26px -6px #b98aff; animation-name: portrait-in; } .song.portrait strong { display: block; padding: 7px 10px; text-align: center; font-size: 18px; } @keyframes portrait-in { from { transform: translateX(-110%); } }
 .bars { display: flex; align-items: flex-end; gap: 2px; height: 14px; } .bars i { width: 3px; height: 100%; background: var(--amber); transform-origin: bottom; animation: bars .5s infinite alternate ease-in-out; } .bars i:nth-child(2) { animation-delay: -.2s; } .bars i:nth-child(3) { animation-delay: -.35s; } @keyframes bars { from { transform: scaleY(.25); } }
 .rail .soon { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; }
@@ -246,3 +246,8 @@ h1 img { width: 72px; height: 72px; filter: drop-shadow(0 0 10px #ff3d9499); }
 }
 @media (orientation: landscape) and (max-height: 360px) { .home-card:has(.room-settings) .start { padding: 5px; } }
 
+
+/* The player, with its credit and buttons in a row below. */
+.media { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .media .screen { flex: 1 0 100%; width: 100%; } .media .credit { flex: 1; min-width: 0; min-height: 30px; line-height: 30px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.media video { display: block; width: 100%; height: 100%; object-fit: contain; } .screen.still { display: grid; place-items: center; background: radial-gradient(circle, #46205c, #0b0a1a 70%); } .song .screen.still { height: 104px; } .song .screen.still .rune { --s: 62px; } .clip .screen.still .rune { --s: 200px; }
+.countdown { font-variant-numeric: tabular-nums; } .countdown i { position: absolute; right: -9px; top: -9px; padding: 0 6px; border-radius: 10px; font: 800 13px/20px var(--sign); background: var(--amber); color: #2a1a00; }

@@ -122,7 +122,7 @@ export function RoomPage({ code, account, lang, onLeave, frame, table }: { code:
           <Choice label={t('start')} disabled={fixed} value={settings.length} onChange={(length) => set({ length })} options={[['east', t('east')], ['half', t('half')]]} />
           <Choice label={t('minFaan')} disabled={fixed} value={settings.minFaan} onChange={(minFaan) => set({ minFaan })} options={[[1, t('min1')], [3, t('min3')], [5, t('min5')]]} />
           <Choice label={t('payment')} disabled={fixed} value={settings.style} onChange={(style) => set({ style })} options={[['full', t('fullPay')], ['half', t('halfPay')]]} />
-          <Choice label={t('turnTime')} disabled={fixed} value={settings.turnSeconds} onChange={(turnSeconds) => set({ turnSeconds })} options={[[10, '10s'], [15, '15s'], [30, '30s'], [60, '60s']]} />
+          <Choice label={t('turnTime')} disabled={fixed} value={settings.turnSeconds} onChange={(turnSeconds) => set({ turnSeconds })} options={[[10, '10s'], [15, '15s'], [20, '20s']]} />
           <Choice label={t('bots')} disabled={fixed} value={settings.bots ? 'yes' : 'no'} onChange={(v) => set({ bots: v === 'yes' })} options={[['yes', t('withBots')], ['no', t('noBots')]]} />
         </div>
       )}

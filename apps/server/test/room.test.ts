@@ -3,7 +3,7 @@ import type { SeatAction } from '@rmk/engine'
 import { newRoom, Room } from '../src/room.ts'
 import type { Settings } from '../src/protocol.ts'
 
-const FRIENDS: Settings = { mode: 'normal', length: 'east', minFaan: 3, style: 'full', bots: true, turnSeconds: 15 }
+const FRIENDS: Settings = { mode: 'normal', length: 'east', minFaan: 3, style: 'full', bots: true, turnSeconds: 20 }
 const user = (id: string) => ({ id, name: id.toUpperCase(), icon: 'A1' })
 
 /** A room with a clock we control. */
@@ -61,7 +61,7 @@ describe('lobby', () => {
   })
   test('strange settings are refused', () => {
     const { room } = setup()
-    for (const bad of [{ mode: 'x' }, { minFaan: 0 }, { minFaan: 99 }, { turnSeconds: 1 }, { style: 'zero' }, { length: 9 }]) {
+    for (const bad of [{ mode: 'x' }, { minFaan: 0 }, { minFaan: 99 }, { turnSeconds: 1 }, { turnSeconds: 30 }, { turnSeconds: 60 }, { style: 'zero' }, { length: 9 }]) {
       expect(room.receive('amy', { t: 'settings', settings: { ...FRIENDS, ...bad } as unknown as Settings })).toBe('bad-message')
     }
   })
@@ -121,8 +121,9 @@ describe('playing', () => {
     const t = started({}, ['amy', 'ben', 'cat', 'dan'])
     const dealer = ['amy', 'ben', 'cat', 'dan'].find((id) => actionsOf(t.room, id).length > 0)!
     const { drawn } = game(t.room, dealer).view
-    expect(game(t.room, dealer).left).toBe(35_000)
-    t.pass(34_000)
+    expect(game(t.room, dealer).left).toBe(25_000)
+    expect(game(t.room, dealer).spare).toBe(5_000)
+    t.pass(24_000)
     expect(actionsOf(t.room, dealer).length).toBeGreaterThan(0)
     t.pass(1_500)
     const seat = t.room.snapshot(dealer).room.you!
@@ -132,11 +133,12 @@ describe('playing', () => {
     const t = started({}, ['amy', 'ben', 'cat', 'dan'])
     const ids = ['amy', 'ben', 'cat', 'dan']
     const dealer = ids.find((id) => actionsOf(t.room, id).length > 0)!
-    t.pass(25_000)
+    t.pass(23_000)
     t.room.receive(dealer, { t: 'act', seq: game(t.room, dealer).seq, action: actionsOf(t.room, dealer).find((a) => a.type === 'discard')! })
     for (let i = 0; i < 400 && !(game(t.room, dealer).view.phase.type === 'turn' && actionsOf(t.room, dealer).length > 0); i++) t.pass(500)
-    expect(game(t.room, dealer).left).toBeLessThanOrEqual(25_000)
+    expect(game(t.room, dealer).left).toBeLessThanOrEqual(22_000)
     expect(game(t.room, dealer).left).toBeGreaterThan(20_000)
+    expect(game(t.room, dealer).spare).toBe(2_000)
   })
   test('when a player drops out a bot plays for them, and they take over again on return', () => {
     const t = started({}, ['amy', 'ben', 'cat', 'dan'])

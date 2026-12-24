@@ -1,6 +1,6 @@
-import { apply, chooseAction, createMatch, legalActions, SEATS, viewFor } from '@rmk/engine'
+import { apply, chooseAction, timeoutAction, createMatch, legalActions, SEATS, viewFor } from '@rmk/engine'
 import type { Action, GameEvent, HandResult, MatchState, Seat, SeatAction } from '@rmk/engine'
-import { newTally, validSettings } from './protocol.ts'
+import { ANSWER_LIMITS, newTally, SPARE_TIME, validSettings } from './protocol.ts'
 import type { ClientMessage, MatchReport, RoomError, RoomKind, ServerMessage, Settings, Tally } from './protocol.ts'
 
 export interface User { id: string; name: string; icon: string }
@@ -33,17 +33,14 @@ export interface RoomData {
 
 export interface Clock { now: () => number; random: () => number; seed: () => number[] }
 
-const RESERVE = 20_000
 const NEXT_HAND = 30_000
 const OFFLINE_GRACE = 6_000
 const RIDE_TIME = 25_000
-/** Time to answer, for everything except an ordinary turn. */
-const LIMITS: Record<string, number> = { pick: 21_000, steal: 10_000, claim: 8_000, refuse: 6_000, beforeDraw: 8_000, peeked: 10_000, flowerPick: 10_000, give: 20_000 }
 const BOTS: [name: string, icon: string][] = [['阿檸', 'A2'], ['奶茶仔', 'B1'], ['叉燒包', 'C6'], ['蛋撻仔', 'D1']]
 
 export const newRoom = (code: string, kind: RoomKind, settings: Settings): RoomData => ({
   code, kind, settings, status: 'lobby', hostId: null, players: [null, null, null, null], match: null, startedAt: 0, seq: 0, events: [], changedAt: 0,
-  decisions: SEATS.map(() => ({ key: '', since: 0, extra: 0 })), reserve: SEATS.map(() => RESERVE), ready: [false, false, false, false], jitter: 0, report: null, tallies: SEATS.map(newTally),
+  decisions: SEATS.map(() => ({ key: '', since: 0, extra: 0 })), reserve: SEATS.map(() => SPARE_TIME), ready: [false, false, false, false], jitter: 0, report: null, tallies: SEATS.map(newTally),
 })
 
 /** The rules of a room. It has no network or storage code: the Durable Object around it does that. */
@@ -169,7 +166,7 @@ export class Room {
     data.match = createMatch({ seed: clock.seed(), mode, length, minFaan, style, holdClaims: true })
     data.status = 'playing'
     data.startedAt = clock.now()
-    data.reserve = SEATS.map(() => RESERVE)
+    data.reserve = SEATS.map(() => SPARE_TIME)
     data.tallies = SEATS.map(newTally)
     this.changed([{ type: 'deal' }], 0)
     return null
@@ -206,7 +203,7 @@ export class Room {
 
   private limit(seat: Seat): number {
     const { type } = this.data.match!.phase
-    return type === 'turn' ? this.data.settings.turnSeconds * 1000 + this.data.reserve[seat] : LIMITS[type] ?? 10_000
+    return type === 'turn' ? this.data.settings.turnSeconds * 1000 + this.data.reserve[seat] : ANSWER_LIMITS[type] ?? 10_000
   }
 
   /** Does the next thing that is due. Returns whether anything changed. */
@@ -217,20 +214,12 @@ export class Room {
     if (match.phase.type === 'handOver') { this.step({ type: 'next' }); return true }
     const seat = SEATS.filter((s) => legalActions(match, s).length > 0).sort((a, b) => this.dueFor(a) - this.dueFor(b))[0]
     if (seat === undefined) { this.step({ type: 'close' }); return true }
-    try { this.step(this.isBot(seat) ? chooseAction(viewFor(match, seat)) : this.timeout(seat)) } catch {
+    try { this.step(this.isBot(seat) ? chooseAction(viewFor(match, seat)) : timeoutAction(viewFor(match, seat))) } catch {
       // Should never happen, but a table must never get stuck: take the first simple move.
       const simple = legalActions(match, seat).find((a) => a.type === 'pass' || a.type === 'discard') ?? chooseAction(viewFor(match, seat))
       this.step(simple)
     }
     return true
-  }
-
-  /** What happens when a player runs out of time. */
-  private timeout(seat: Seat): SeatAction {
-    const view = viewFor(this.data.match!, seat)
-    const discards = view.actions.filter((a) => a.type === 'discard')
-    if (discards.length > 0) return discards.find((a) => a.tile === view.drawn) ?? discards.at(-1)!
-    return view.actions.find((a) => a.type === 'pass') ?? chooseAction(view)
   }
 
   // -------------------------------------------------------------- moves
@@ -242,7 +231,7 @@ export class Room {
     const newHand = state.handNo !== data.match!.handNo
     const picked = data.match!.phase.type === 'pick' && state.phase.type !== 'pick'
     data.match = state
-    if (newHand) { this.refreshDecisions(0); data.reserve = SEATS.map(() => RESERVE) }
+    if (newHand) { this.refreshDecisions(0); data.reserve = SEATS.map(() => SPARE_TIME) }
     // Leave room for what the players are watching: everyone's runes, or the FIRM clip.
     const show = picked ? 2_600 : events.some((e) => e.type === 'rune' && e.rune === 'A6') ? 3_500 : 0
     this.changed(events, show)
@@ -332,6 +321,7 @@ export class Room {
       game: data.match && {
         seq: data.seq, view: viewFor(data.match, seat), events: data.events,
         left: deciding && !this.isBot(seat) ? Math.max(0, this.dueFor(seat) - this.clock.now()) : null,
+        spare: deciding && data.match.phase.type === 'turn' ? data.reserve[seat] : 0,
       },
     }
   }
